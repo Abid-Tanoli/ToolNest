@@ -1,0 +1,32 @@
+---
+import Icon from '../Icon.astro';
+---
+
+<div data-tool="age-calculator" class="card p-5 sm:p-6">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="age-dob" class="field-label">Date of birth</label>
+      <input id="age-dob" type="date" class="input" autocomplete="bday" />
+    </div>
+    <div>
+      <label for="age-asof" class="field-label">Calculate as of</label>
+      <input id="age-asof" type="date" class="input" />
+    </div>
+  </div>
+
+  <div class="mt-5 flex flex-wrap gap-2">
+    <button type="button" id="age-calc" class="btn-primary">
+      <Icon name="cake" class="size-4" />
+      Calculate age
+    </button>
+    <button type="button" id="age-reset" class="btn-secondary">Reset</button>
+  </div>
+
+  <p id="age-error" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200" role="alert"></p>
+
+  <div id="age-result" class="mt-6 hidden" aria-live="polite"></div>
+</div>
+
+<script>
+  import '../../tools/age-calculator';
+</script>

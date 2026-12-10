@@ -1,0 +1,95 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<PageLayout
+  title="Terms of Service"
+  description="The terms that apply when you use ToolNest's free online tools."
+  heading="Terms of Service"
+  updated="5 December 2026"
+>
+  <p>
+    These terms govern your use of {SITE.domain} and its tools. By using the site you agree to them. If
+    you do not agree, please stop using the site.
+  </p>
+
+  <h2>1. The service</h2>
+  <p>
+    {SITE.name} provides free, browser-based utilities. Most processing happens on your own device. We
+    may add, change or remove tools at any time, and we do not guarantee that any particular tool will
+    remain available or produce a specific result.
+  </p>
+
+  <h2>2. Acceptable use</h2>
+  <p>You agree not to:</p>
+  <ul>
+    <li>use the site for unlawful purposes or to process material you have no right to use;</li>
+    <li>attempt to disrupt the site, bypass security controls or overload its infrastructure;</li>
+    <li>scrape the site at a rate that degrades service for others;</li>
+    <li>remove or obscure advertising in a way that violates the ad provider's terms;</li>
+    <li>present the site or its content as your own.</li>
+  </ul>
+  <p>
+    You are responsible for the files you process and for having permission to process them, including
+    personal data belonging to other people.
+  </p>
+
+  <h2>3. No professional advice</h2>
+  <p>
+    Calculators and converters provide estimates for general information. They are not financial,
+    legal, medical, tax or engineering advice. Loan results depend on lender-specific rounding, fees
+    and insurance, and unit conversions depend on the factors you select. Verify important figures with
+    a qualified professional or the primary source.
+  </p>
+
+  <h2>4. Intellectual property</h2>
+  <p>
+    The site's design, text and code are owned by {SITE.legalName} or its licensors and are protected by
+    copyright. You may not copy substantial portions without permission. Files you process remain
+    entirely yours; we claim no rights over them. Open-source libraries used by the tools remain under
+    their respective licences.
+  </p>
+
+  <h2>5. Advertising and third-party links</h2>
+  <p>
+    The site displays advertising and may link to third-party websites. We do not control those sites
+    and are not responsible for their content, products or privacy practices. Advertising is labelled,
+    and ad slots are placed so they do not cover tool controls.
+  </p>
+
+  <h2>6. Availability and changes</h2>
+  <p>
+    The service is provided on an "as is" and "as available" basis. We may suspend access for
+    maintenance or if usage threatens the service. We may update these terms; the revised version
+    applies from the date shown above.
+  </p>
+
+  <h2>7. Limitation of liability</h2>
+  <p>
+    To the maximum extent permitted by law, {SITE.legalName} is not liable for indirect, incidental or
+    consequential losses, loss of data, loss of profit, or damage arising from use of or inability to
+    use the site. Because the service is free, our total liability for any claim is limited to the
+    amount you paid us, which is zero. Nothing in these terms excludes liability that cannot be
+    excluded by law.
+  </p>
+
+  <h2>8. Indemnity</h2>
+  <p>
+    You agree to indemnify us against claims arising from your misuse of the site or your violation of
+    these terms or the rights of a third party.
+  </p>
+
+  <h2>9. Governing law</h2>
+  <p>
+    These terms are governed by the laws applicable in the operator's place of establishment, without
+    affecting mandatory consumer protections available in your country of residence. Replace this
+    paragraph with your chosen jurisdiction before publishing.
+  </p>
+
+  <h2>10. Contact</h2>
+  <p>
+    Questions about these terms can be sent to
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+</PageLayout>

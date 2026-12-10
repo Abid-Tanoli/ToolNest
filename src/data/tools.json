@@ -1,0 +1,753 @@
+[
+  {
+    "slug": "age-calculator",
+    "name": "Age Calculator",
+    "category": "calculators",
+    "shortDescription": "Find your exact age in years, months and days, plus your next birthday.",
+    "seoTitle": "Age Calculator - Exact Age in Years, Months & Days",
+    "seoDescription": "Calculate your exact age from your date of birth. Get total days lived, next birthday countdown and the weekday you were born. Free and private.",
+    "keywords": [
+      "age calculator",
+      "date of birth calculator",
+      "how old am i",
+      "next birthday countdown"
+    ],
+    "icon": "cake",
+    "component": "AgeCalculator",
+    "related": [
+      "percentage-calculator",
+      "emi-calculator",
+      "word-counter"
+    ],
+    "faq": [
+      {
+        "q": "Is this age calculator free?",
+        "a": "Yes. Every tool on ToolNest is free, needs no account and runs entirely in your browser."
+      },
+      {
+        "q": "How is age calculated?",
+        "a": "We compare your date of birth with the second date using calendar years, months and days, borrowing days and months the same way you would on paper."
+      },
+      {
+        "q": "What if I was born on February 29?",
+        "a": "The calculator handles leap-year birthdays: your next birthday is shown as March 1 in non-leap years."
+      },
+      {
+        "q": "Are my dates sent anywhere?",
+        "a": "No. Dates stay in your browser's memory and are cleared when you close or refresh the page."
+      },
+      {
+        "q": "Can I calculate age on a future date?",
+        "a": "Yes. Change the 'Calculate as of' date to any future date to see age at that moment."
+      },
+      {
+        "q": "Can I use the age calculator for forms and official documents?",
+        "a": "Yes. The result is shown in years, months and days, which is the format most forms and applications ask for. Copy the figures into the document you are filling in. Double-check the date of birth you entered first, because a single wrong digit changes every number on screen."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "word-counter",
+    "name": "Word & Character Counter",
+    "category": "text",
+    "shortDescription": "Count words, characters, sentences and reading time as you type.",
+    "seoTitle": "Word Counter - Count Words, Characters & Reading Time",
+    "seoDescription": "Free online word and character counter. See words, characters with and without spaces, sentences, paragraphs and estimated reading time instantly.",
+    "keywords": [
+      "word counter",
+      "character counter",
+      "count words online",
+      "reading time calculator"
+    ],
+    "icon": "type",
+    "component": "WordCounter",
+    "related": [
+      "case-converter",
+      "qr-code-generator",
+      "password-generator"
+    ],
+    "faq": [
+      {
+        "q": "Does the word counter have a limit?",
+        "a": "No. It handles long essays, scripts and documents because counting happens locally in your browser."
+      },
+      {
+        "q": "How are words counted?",
+        "a": "Text is split on whitespace after trimming, which matches how most word processors and exam forms count words."
+      },
+      {
+        "q": "How is reading time estimated?",
+        "a": "We use a comfortable 200 words per minute reading speed, and 130 words per minute for speaking."
+      },
+      {
+        "q": "Are my notes saved?",
+        "a": "No. Nothing is stored or transmitted; the text disappears when you leave the page."
+      },
+      {
+        "q": "Does it count characters without spaces?",
+        "a": "Yes. Both totals are shown, which is useful for meta descriptions and social posts."
+      },
+      {
+        "q": "Does the word counter work for languages other than English?",
+        "a": "It counts any text that separates words with spaces, so French, Spanish, German and similar languages count correctly. Chinese, Japanese and Thai often run words together without spaces, so the count will be lower than the real number of words. Character counts are still accurate for those languages."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "qr-code-generator",
+    "name": "QR Code Generator",
+    "category": "developer",
+    "shortDescription": "Create custom QR codes for links, text and Wi-Fi and download as PNG or SVG.",
+    "seoTitle": "Free QR Code Generator - PNG & SVG, No Signup",
+    "seoDescription": "Generate QR codes for URLs, text or Wi-Fi networks. Choose size and colours, then download a crisp PNG or vector SVG. No account, no watermark.",
+    "keywords": [
+      "qr code generator",
+      "free qr code",
+      "wifi qr code",
+      "qr code png svg"
+    ],
+    "icon": "qr",
+    "component": "QrCodeGenerator",
+    "related": [
+      "password-generator",
+      "word-counter",
+      "case-converter"
+    ],
+    "faq": [
+      {
+        "q": "Do the QR codes expire?",
+        "a": "No. The code is generated from your content directly, so it works forever and is not tied to our servers."
+      },
+      {
+        "q": "Can I use the QR codes commercially?",
+        "a": "Yes. Codes you generate are yours to print on menus, posters, packaging or business cards."
+      },
+      {
+        "q": "PNG or SVG — which should I choose?",
+        "a": "Use SVG for print and large signs because it stays sharp at any size. Use PNG for websites, documents and chat apps."
+      },
+      {
+        "q": "How much data fits in a QR code?",
+        "a": "Up to about 2,900 characters for plain text, though shorter content scans faster and is easier to read from a distance."
+      },
+      {
+        "q": "Why does my Wi-Fi code not connect?",
+        "a": "Double-check the network name, password and security type. Hidden networks need the SSID typed exactly, including capital letters."
+      },
+      {
+        "q": "Can I add my company logo to the centre of the QR code?",
+        "a": "The generator does not place a logo for you in this version. If you add one in an image editor afterwards, keep it small, around a fifth of the code width, and keep it away from the three corner squares. Always scan the finished code with two different phones before printing it on anything important."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "image-compressor",
+    "name": "Image Compressor",
+    "category": "image",
+    "shortDescription": "Shrink JPG, PNG and WebP images without sending them to a server.",
+    "seoTitle": "Image Compressor - Reduce JPG, PNG & WebP Size Free",
+    "seoDescription": "Compress images up to 90% smaller right in your browser. Batch support, quality control and ZIP download. Your files never leave your device.",
+    "keywords": [
+      "image compressor",
+      "compress image online",
+      "reduce image size",
+      "jpg compressor"
+    ],
+    "icon": "image-down",
+    "component": "ImageCompressor",
+    "related": [
+      "image-to-pdf",
+      "merge-pdf",
+      "qr-code-generator"
+    ],
+    "faq": [
+      {
+        "q": "Are my images uploaded?",
+        "a": "No. Compression happens inside your browser using the Canvas API. Your photos never touch a server."
+      },
+      {
+        "q": "What quality should I choose?",
+        "a": "70–80 is a good balance for web photos. Use 90+ for portfolios and 50–60 when file size matters more than detail."
+      },
+      {
+        "q": "Why did my PNG get smaller but lose sharpness?",
+        "a": "PNGs are converted to a lossy format when you lower quality. Keep the quality high or use WebP output for sharper results at small sizes."
+      },
+      {
+        "q": "How many files can I compress at once?",
+        "a": "Up to 20 files per batch, each up to 20 MB, so the browser does not run out of memory."
+      },
+      {
+        "q": "Does compression remove EXIF data?",
+        "a": "Yes. Re-encoding through the canvas drops metadata such as GPS location, which is good for privacy."
+      },
+      {
+        "q": "Does compressing an image overwrite my original file?",
+        "a": "No. Your original stays exactly where it is on your device. The compressed copy is created in the browser and downloaded as a new file, so you can compare the two and keep whichever looks better. Nothing is written back to your camera roll or folder."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "unit-converter",
+    "name": "Unit Converter",
+    "category": "converters",
+    "shortDescription": "Convert length, weight, temperature, area, volume, speed and data units.",
+    "seoTitle": "Unit Converter - Length, Weight, Temperature & More",
+    "seoDescription": "Convert between metric and imperial units instantly: cm to inches, kg to lb, Celsius to Fahrenheit, litres to gallons and more. Free and offline-friendly.",
+    "keywords": [
+      "unit converter",
+      "cm to inches",
+      "kg to lbs",
+      "celsius to fahrenheit"
+    ],
+    "icon": "arrows",
+    "component": "UnitConverter",
+    "related": [
+      "percentage-calculator",
+      "emi-calculator",
+      "word-counter"
+    ],
+    "faq": [
+      {
+        "q": "Which unit categories are supported?",
+        "a": "Length, weight, temperature, area, volume, speed and digital data size."
+      },
+      {
+        "q": "How precise are the results?",
+        "a": "Conversions use standard international factors and let you pick 0 to 10 decimal places."
+      },
+      {
+        "q": "Can I convert in both directions?",
+        "a": "Yes. Typing in either field updates the other live, and the swap button reverses the units."
+      },
+      {
+        "q": "Why do US and UK gallons differ?",
+        "a": "A US gallon is 3.785 litres while an imperial gallon is 4.546 litres. The converter lists both."
+      },
+      {
+        "q": "Does it work offline?",
+        "a": "Once the page is loaded the converter needs no network connection."
+      },
+      {
+        "q": "Can I convert temperatures such as Celsius to Fahrenheit?",
+        "a": "Yes. Temperature is handled as its own category because it uses offsets rather than simple multiplication. Enter a value in Celsius, Fahrenheit or Kelvin and the other two update instantly. The same converter also covers length, weight, volume, area, speed and data sizes."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "emi-calculator",
+    "name": "EMI & Loan Calculator",
+    "category": "calculators",
+    "shortDescription": "Work out monthly EMI, total interest and a full amortisation schedule.",
+    "seoTitle": "EMI Calculator - Loan Payment, Interest & Schedule",
+    "seoDescription": "Calculate monthly loan instalments for home, car or personal loans. See total interest, total payment and an amortisation table with a visual breakdown.",
+    "keywords": [
+      "emi calculator",
+      "loan calculator",
+      "monthly payment calculator",
+      "amortization schedule"
+    ],
+    "icon": "calculator",
+    "component": "EmiCalculator",
+    "related": [
+      "percentage-calculator",
+      "age-calculator",
+      "unit-converter"
+    ],
+    "faq": [
+      {
+        "q": "What formula is used for EMI?",
+        "a": "EMI = P × r × (1 + r)^n / ((1 + r)^n − 1), where P is principal, r is the monthly interest rate and n is the number of months."
+      },
+      {
+        "q": "Does the calculator include processing fees?",
+        "a": "No. It shows principal and interest only; add any bank fees separately when comparing offers."
+      },
+      {
+        "q": "Why is my bank's EMI slightly different?",
+        "a": "Banks may round differently, use daily interest or charge insurance. Small differences of a few currency units are normal."
+      },
+      {
+        "q": "Can I use it for any currency?",
+        "a": "Yes. Pick USD, EUR, GBP, INR or PKR from the currency selector; only the symbol changes."
+      },
+      {
+        "q": "Are my loan figures stored?",
+        "a": "The last values you entered are kept in your browser's localStorage so you can return to them, and nowhere else."
+      },
+      {
+        "q": "Can I compare two loan offers with this calculator?",
+        "a": "Run the first offer, note the monthly EMI and total interest, then change the amount, rate or tenure for the second offer. There is no side-by-side mode, but keeping the two totals in front of you makes the cheaper option obvious. Total interest is usually the clearest number to compare."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "percentage-calculator",
+    "name": "Percentage Calculator",
+    "category": "calculators",
+    "shortDescription": "Three everyday percentage calculations with instant results.",
+    "seoTitle": "Percentage Calculator - Percent Of, Increase & Change",
+    "seoDescription": "Calculate X% of Y, what percent X is of Y, and percentage increase or decrease. Clear steps and copyable results, free in your browser.",
+    "keywords": [
+      "percentage calculator",
+      "percent of a number",
+      "percentage increase",
+      "percent change"
+    ],
+    "icon": "percent",
+    "component": "PercentageCalculator",
+    "related": [
+      "emi-calculator",
+      "unit-converter",
+      "age-calculator"
+    ],
+    "faq": [
+      {
+        "q": "How do I calculate a percentage of a number?",
+        "a": "Multiply the number by the percentage and divide by 100. For example, 15% of 240 is 240 × 15 ÷ 100 = 36."
+      },
+      {
+        "q": "What does percentage change mean?",
+        "a": "It compares a new value with an old value: (new − old) ÷ old × 100. A positive result is an increase, a negative one a decrease."
+      },
+      {
+        "q": "Can I calculate a discount?",
+        "a": "Yes. Use the first mode: enter the discount percentage and the original price to get the amount off."
+      },
+      {
+        "q": "How many decimals are shown?",
+        "a": "Results are rounded to two decimals, with the full value available when you copy it."
+      },
+      {
+        "q": "Does the calculator work on mobile?",
+        "a": "Yes, the layout and tap targets are designed for phones first."
+      },
+      {
+        "q": "What is the difference between a percentage and a percentage point?",
+        "a": "A percentage describes a share of a whole, while a percentage point describes the gap between two percentages. Moving a rate from 4% to 5% is a rise of one percentage point, but it is a 25% increase relative to the old figure. Lenders and news reports often mix the two up, so check which one is meant."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "password-generator",
+    "name": "Password Generator",
+    "category": "developer",
+    "shortDescription": "Create strong random passwords with a secure browser API.",
+    "seoTitle": "Strong Password Generator - Random & Secure",
+    "seoDescription": "Generate strong random passwords with custom length and character sets. Uses crypto.getRandomValues and never sends passwords over the network.",
+    "keywords": [
+      "password generator",
+      "strong password",
+      "random password",
+      "secure password"
+    ],
+    "icon": "shield",
+    "component": "PasswordGenerator",
+    "related": [
+      "qr-code-generator",
+      "case-converter",
+      "word-counter"
+    ],
+    "faq": [
+      {
+        "q": "Are the passwords truly random?",
+        "a": "Yes. We use crypto.getRandomValues, the browser's cryptographically secure random number generator, with rejection sampling to avoid bias."
+      },
+      {
+        "q": "Is my password sent to ToolNest?",
+        "a": "Never. Generation and the strength check happen in your browser, and nothing is logged."
+      },
+      {
+        "q": "How long should a password be?",
+        "a": "16 characters or more with mixed character types is a good baseline; use 20+ for email and banking accounts."
+      },
+      {
+        "q": "Should I avoid symbols?",
+        "a": "No. Symbols add search space, but some older systems reject them, so keep the toggle flexible."
+      },
+      {
+        "q": "Where should I store generated passwords?",
+        "a": "In a password manager, not in a notes app or spreadsheet."
+      },
+      {
+        "q": "Does the password generator work without an internet connection?",
+        "a": "Yes. Once the page has loaded, every password is created in your browser using the Web Crypto API, so the tool keeps working offline and nothing is ever sent to a server. You can save the page or keep the tab open on a plane, on a train or during an outage."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "case-converter",
+    "name": "Case Converter",
+    "category": "text",
+    "shortDescription": "Switch text between UPPER, lower, Title, sentence, camel and snake case.",
+    "seoTitle": "Case Converter - UPPERCASE, lowercase, Title Case",
+    "seoDescription": "Convert text to uppercase, lowercase, title case, sentence case, camelCase, snake_case or kebab-case instantly. Copy the result with one click.",
+    "keywords": [
+      "case converter",
+      "uppercase converter",
+      "title case",
+      "camelcase converter"
+    ],
+    "icon": "case",
+    "component": "CaseConverter",
+    "related": [
+      "word-counter",
+      "password-generator",
+      "qr-code-generator"
+    ],
+    "faq": [
+      {
+        "q": "Which cases are supported?",
+        "a": "UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case and kebab-case."
+      },
+      {
+        "q": "Does title case capitalise every word?",
+        "a": "Title case capitalises major words and keeps short words such as 'and', 'of' and 'the' lowercase, except at the start."
+      },
+      {
+        "q": "Will formatting be lost?",
+        "a": "Line breaks and extra spaces are preserved so lists stay readable."
+      },
+      {
+        "q": "Can I convert long documents?",
+        "a": "Yes, there is no practical limit because conversion runs locally on your device."
+      },
+      {
+        "q": "Is my text stored?",
+        "a": "No. It exists only in the page while you use it."
+      },
+      {
+        "q": "Can I undo a case conversion if I change my mind?",
+        "a": "You can convert the text again, but original capitalisation cannot be recovered once it has been lowercased. If the exact casing matters, keep a copy of the source text in another document before you convert. Your browser back button may also restore the previous state if you have not reloaded the page."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "merge-pdf",
+    "name": "Merge PDF",
+    "category": "pdf",
+    "shortDescription": "Combine several PDF files into one document, in the order you choose.",
+    "seoTitle": "Merge PDF - Combine PDF Files Free & Private",
+    "seoDescription": "Join multiple PDF files into one document in your browser. Reorder pages, no watermarks, no uploads and no signup required.",
+    "keywords": [
+      "merge pdf",
+      "combine pdf",
+      "join pdf files",
+      "pdf merger"
+    ],
+    "icon": "layers",
+    "component": "MergePdf",
+    "related": [
+      "split-pdf",
+      "image-to-pdf",
+      "image-compressor"
+    ],
+    "faq": [
+      {
+        "q": "Are my PDFs uploaded?",
+        "a": "No. Files are read and merged with JavaScript inside your browser and never leave your device."
+      },
+      {
+        "q": "Is there a file size limit?",
+        "a": "Each PDF can be up to 50 MB. Total size depends on your device memory; 20–30 files is usually fine."
+      },
+      {
+        "q": "Can I change the order of files?",
+        "a": "Yes. Use the up and down arrows or drag a file card to move it before merging."
+      },
+      {
+        "q": "Does merging reduce quality?",
+        "a": "No. Pages are copied as they are, so text stays selectable and images keep their original quality."
+      },
+      {
+        "q": "Can I merge password-protected PDFs?",
+        "a": "Not directly. Remove the password in your PDF reader first, then merge."
+      },
+      {
+        "q": "Can I turn images into a PDF from this page?",
+        "a": "No, this tool only accepts PDF files. To build a document from photos, screenshots or scans, use the Image to PDF tool, which places each image on its own page with your chosen size and margins. You can then merge that PDF with other documents here if you need to."
+      }
+    ],
+    "isPopular": true,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "split-pdf",
+    "name": "Split PDF",
+    "category": "pdf",
+    "shortDescription": "Extract page ranges or split every page into its own PDF.",
+    "seoTitle": "Split PDF - Extract Pages & Ranges Online Free",
+    "seoDescription": "Split a PDF into separate files by page range or extract every page. Download individually or as a ZIP. Private, browser-based and free.",
+    "keywords": [
+      "split pdf",
+      "extract pdf pages",
+      "pdf splitter",
+      "separate pdf pages"
+    ],
+    "icon": "scissors",
+    "component": "SplitPdf",
+    "related": [
+      "merge-pdf",
+      "image-to-pdf",
+      "image-compressor"
+    ],
+    "faq": [
+      {
+        "q": "How do I write page ranges?",
+        "a": "Use commas for separate groups and hyphens for ranges, for example 1-3,5,8-10. Each group becomes its own PDF."
+      },
+      {
+        "q": "Can I extract just one page?",
+        "a": "Yes. Enter a single number such as 4 and download that page as a new PDF."
+      },
+      {
+        "q": "What does 'split every page' do?",
+        "a": "It creates one PDF per page and packs them into a ZIP file for a single download."
+      },
+      {
+        "q": "Are my documents private?",
+        "a": "Yes. Splitting runs locally; the file is never uploaded."
+      },
+      {
+        "q": "Why does my PDF fail to open?",
+        "a": "Password protection or file corruption can block parsing. Unlock the file in a PDF reader and try again."
+      },
+      {
+        "q": "Does splitting a PDF reduce its quality?",
+        "a": "No. Splitting copies whole pages out of the existing file without re-rendering or re-compressing them, so text stays selectable and images keep their original resolution. The source file on your device is never modified; the page ranges you ask for are written to new files."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "image-to-pdf",
+    "name": "Image to PDF",
+    "category": "pdf",
+    "shortDescription": "Turn JPG and PNG photos into a tidy multi-page PDF.",
+    "seoTitle": "Image to PDF Converter - JPG & PNG to PDF Free",
+    "seoDescription": "Convert JPG and PNG images into a single PDF. Choose page size, orientation and margins, reorder images and download instantly. No uploads.",
+    "keywords": [
+      "image to pdf",
+      "jpg to pdf",
+      "png to pdf",
+      "convert photos to pdf"
+    ],
+    "icon": "file-image",
+    "component": "ImageToPdf",
+    "related": [
+      "merge-pdf",
+      "split-pdf",
+      "image-compressor"
+    ],
+    "faq": [
+      {
+        "q": "Which image formats work?",
+        "a": "JPG/JPEG and PNG. Convert HEIC or WebP photos to JPG first if your browser cannot decode them."
+      },
+      {
+        "q": "Can I control the page size?",
+        "a": "Yes. Choose A4, US Letter or fit-to-image, plus portrait or landscape orientation and a margin."
+      },
+      {
+        "q": "Will the images be compressed?",
+        "a": "Images are embedded at their original resolution. Compress them first with our Image Compressor if the PDF is too large."
+      },
+      {
+        "q": "Is there a limit on the number of images?",
+        "a": "Up to 30 images per PDF, each up to 20 MB, to keep memory use reasonable."
+      },
+      {
+        "q": "Are my photos uploaded?",
+        "a": "No, the PDF is assembled on your device and downloaded directly."
+      },
+      {
+        "q": "Can I use screenshots and phone photos in the same PDF?",
+        "a": "Yes, as long as each file is a JPG or PNG image. Add them in the order you want them to appear, choose a page size and margin, and the tool lays each image on its own page. Mixed portrait and landscape photos work best with the Automatic orientation setting. Convert HEIC or WebP files to JPG first if your browser cannot open them."
+      }
+    ],
+    "isPopular": false,
+    "phase": 1,
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "slug": "graph-generator",
+    "name": "Graph Generator",
+    "category": "charts",
+    "shortDescription": "Turn labels and numbers into a clean bar, line, area or pie chart.",
+    "seoTitle": "Graph Generator - Make Bar, Line, Area & Pie Charts Free",
+    "seoDescription": "Create a chart from your own data in seconds. Paste rows of labels and values, pick bar, line, area or pie, then download a crisp PNG or SVG. Free and private.",
+    "keywords": [
+      "graph generator",
+      "chart maker",
+      "bar chart generator",
+      "pie chart maker",
+      "line graph maker"
+    ],
+    "icon": "chart",
+    "component": "GraphGenerator",
+    "related": [
+      "percentage-calculator",
+      "word-counter",
+      "unit-converter"
+    ],
+    "faq": [
+      {
+        "q": "How do I enter my data?",
+        "a": "Put one item per line in the form Label, value — for example January, 120. Commas, semicolons, tabs and pasted spreadsheet columns all work, and thousands separators are ignored."
+      },
+      {
+        "q": "Which chart types are available?",
+        "a": "Bar, line, area and pie. Bar suits comparisons between categories, line and area suit trends over time, and pie suits parts of a whole."
+      },
+      {
+        "q": "Can I download the chart for a report or slide?",
+        "a": "Yes. Download a PNG at twice the display size for slides and documents, or an SVG that stays sharp at any size for print and design work."
+      },
+      {
+        "q": "Are my numbers uploaded anywhere?",
+        "a": "No. The chart is drawn as an SVG inside your browser from the text you type. Nothing is sent to a server and nothing is saved after you close the page."
+      },
+      {
+        "q": "How many rows can I chart?",
+        "a": "Up to 30 rows. Past that, labels and bars become too cramped to read, so group small items into an Other category first."
+      },
+      {
+        "q": "Why does my pie chart say it needs a value above zero?",
+        "a": "A pie shows proportions of a total, so negative numbers and an all-zero column have no meaningful slice. Remove the negative rows or switch to a bar chart, which handles negative values by drawing them below the zero line."
+      }
+    ],
+    "isPopular": true,
+    "phase": 2,
+    "updatedAt": "2026-12-08"
+  },
+  {
+    "slug": "cv-builder",
+    "name": "CV / Resume Builder",
+    "category": "text",
+    "shortDescription": "Fill in your details and download a clean, ATS-friendly CV as PDF.",
+    "seoTitle": "Free CV Builder - Resume Templates & PDF Download",
+    "seoDescription": "Build a professional CV in your browser with 10 layout templates. Live preview, print-ready A4 PDF, no signup and no uploads.",
+    "keywords": [
+      "cv builder",
+      "resume builder",
+      "free cv template",
+      "resume pdf download"
+    ],
+    "icon": "clipboard",
+    "component": "CvBuilder",
+    "related": [
+      "merge-pdf",
+      "word-counter",
+      "case-converter"
+    ],
+    "faq": [
+      {
+        "q": "Is the CV builder really free?",
+        "a": "Yes. There is no signup, no watermark and no paywall. The page prints to PDF from your own browser, so no server is involved."
+      },
+      {
+        "q": "Will my CV pass an ATS scan?",
+        "a": "The templates use real text, standard section names and single-column reading order for the main content, which automated screening systems can parse. Avoid tables or icons in place of section headings."
+      },
+      {
+        "q": "Where is my CV data stored?",
+        "a": "Only in your browser's localStorage on this device, so you can refresh the page and keep editing. Nothing is uploaded and clearing the tool removes the draft."
+      },
+      {
+        "q": "How do I get the PDF?",
+        "a": "Click Download PDF, then in the print dialog choose Save as PDF and set margins to None. The preview is sized to A4, so the file matches what you see."
+      },
+      {
+        "q": "Can I use one CV for different jobs?",
+        "a": "Yes. Change the headline, summary and bullet points for each application, download, then keep a copy of the version you sent so you can refer back to it."
+      },
+      {
+        "q": "How long should a CV be?",
+        "a": "One page for under ten years of experience and two pages at most for senior roles. Recruiters scan rather than read, so keep bullets to one or two lines and start each one with an action verb and a result."
+      }
+    ],
+    "isPopular": true,
+    "phase": 2,
+    "updatedAt": "2026-12-08"
+  },
+  {
+    "slug": "ppt-generator",
+    "name": "PowerPoint Generator",
+    "category": "text",
+    "shortDescription": "Turn a plain outline into a themed .pptx deck you can open in PowerPoint.",
+    "seoTitle": "PPT Generator - Make PowerPoint Slides From an Outline",
+    "seoDescription": "Paste an outline and download a themed 16:9 PowerPoint file. Ten colour themes, live slide preview, no signup and no uploads.",
+    "keywords": [
+      "ppt generator",
+      "powerpoint maker",
+      "outline to slides",
+      "pptx download"
+    ],
+    "icon": "slides",
+    "component": "PptGenerator",
+    "related": [
+      "cv-builder",
+      "graph-generator",
+      "word-counter"
+    ],
+    "faq": [
+      {
+        "q": "How do I structure the outline?",
+        "a": "The first line of each block is the slide title and the following lines become bullets. Put a line with three dashes --- between slides."
+      },
+      {
+        "q": "Which software opens the downloaded file?",
+        "a": "PowerPoint, Google Slides, Keynote and LibreOffice Impress all open the .pptx format. The file is standard Office Open XML."
+      },
+      {
+        "q": "Can I edit the slides afterwards?",
+        "a": "Yes. Every title and bullet is real editable text, not an image, so you can restyle it in PowerPoint without retyping."
+      },
+      {
+        "q": "Is my outline uploaded?",
+        "a": "No. The .pptx file is assembled by JavaScript in your browser, and nothing is sent to a server."
+      },
+      {
+        "q": "How many slides can I generate?",
+        "a": "Up to 40 content slides plus the title slide. The generator warns you if the outline is longer."
+      },
+      {
+        "q": "Can I add images or charts to the deck?",
+        "a": "This version creates text slides only, which keeps generation fast and files small. Add images and charts in PowerPoint after downloading, or create the chart with the Graph Generator and paste it into the slide. Everything you export is editable, so nothing needs to be rebuilt from scratch."
+      }
+    ],
+    "isPopular": true,
+    "phase": 2,
+    "updatedAt": "2026-12-08"
+  }
+]

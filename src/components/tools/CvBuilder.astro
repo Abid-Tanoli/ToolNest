@@ -1,0 +1,434 @@
+---
+import Icon from '../Icon.astro';
+import { cvTemplates } from '../../data/cv-templates';
+---
+
+<div data-tool="cv-builder" class="card p-5 sm:p-6">
+  <div>
+    <p class="text-sm font-semibold text-slate-900 dark:text-white">Choose a template</p>
+    <div id="cv-templates" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {
+        cvTemplates.map((template, index) => (
+          <button
+            type="button"
+            data-template={template.id}
+            aria-pressed={index === 0 ? 'true' : 'false'}
+            class="cv-template-btn flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:text-brand-800 aria-pressed:ring-brand-400 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40 dark:aria-pressed:text-brand-100"
+            title={template.description}
+          >
+            <span class="size-3 shrink-0 rounded-full" style={`background:${template.accent}`} aria-hidden="true" />
+            <span class="truncate">{template.name}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6">
+    <form id="cv-form" class="max-w-3xl space-y-4" novalidate>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="cv-name" class="field-label">Full name</label>
+          <input id="cv-name" name="name" type="text" class="input" autocomplete="name" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="cv-headline" class="field-label">Job title</label>
+          <input id="cv-headline" name="headline" type="text" class="input" placeholder="Product Designer" />
+        </div>
+        <div>
+          <label for="cv-email" class="field-label">Email</label>
+          <input id="cv-email" name="email" type="email" class="input" autocomplete="email" />
+        </div>
+        <div>
+          <label for="cv-phone" class="field-label">Phone</label>
+          <input id="cv-phone" name="phone" type="tel" class="input" autocomplete="tel" />
+        </div>
+        <div>
+          <label for="cv-location" class="field-label">Location</label>
+          <input id="cv-location" name="location" type="text" class="input" placeholder="City, Country" />
+        </div>
+        <div>
+          <label for="cv-website" class="field-label">Website / LinkedIn</label>
+          <input id="cv-website" name="website" type="text" class="input" placeholder="yourname.com" />
+        </div>
+      </div>
+
+      <div>
+        <label for="cv-summary" class="field-label">Profile summary</label>
+        <textarea id="cv-summary" name="summary" rows="4" class="input resize-y"></textarea>
+      </div>
+
+      <div>
+        <label for="cv-skills" class="field-label">Skills (comma separated)</label>
+        <input id="cv-skills" name="skills" type="text" class="input" placeholder="Figma, Research, HTML/CSS" />
+      </div>
+
+      <fieldset>
+        <legend class="field-label">Work experience</legend>
+        <div id="cv-experience-list" class="space-y-3"></div>
+        <button type="button" id="cv-add-role" class="btn-secondary mt-3 px-3 py-1.5 text-xs">
+          + Add a role
+        </button>
+      </fieldset>
+
+      <fieldset>
+        <legend class="field-label">Education</legend>
+        <div id="cv-education-list" class="space-y-3"></div>
+        <button type="button" id="cv-add-education" class="btn-secondary mt-3 px-3 py-1.5 text-xs">
+          + Add education
+        </button>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button type="button" id="cv-print" class="btn-primary">
+          <Icon name="download" class="size-4" />
+          Download PDF
+        </button>
+        <button
+          type="button"
+          id="cv-fit-btn"
+          class="btn-secondary"
+          title="Reduce spacing and text size until the CV prints on one A4 page"
+        >
+          <Icon name="arrows" class="size-4" />
+          Fit to one page
+        </button>
+        <button type="button" id="cv-clear" class="btn-ghost text-sm">Clear</button>
+        <span id="cv-saved" class="text-xs text-slate-500 dark:text-slate-400"></span>
+      </div>
+      <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">
+        Download opens your browser's print dialog — choose <strong>Save as PDF</strong> and set margins to None
+        for a pixel-perfect A4 file.
+      </p>
+    </form>
+
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+          Live preview · A4
+        </p>
+        <div class="flex items-center gap-2">
+          <span
+            id="cv-fit"
+            role="status"
+            aria-live="polite"
+            class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:ring-emerald-800"
+          >
+            <span data-fit-dot class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span data-fit-text>Checking fit…</span>
+          </span>
+          <p class="hidden text-xs text-slate-500 sm:block dark:text-slate-400">Updates as you type</p>
+        </div>
+      </div>
+      <div
+        id="cv-scale-wrap"
+        class="mt-2 overflow-hidden rounded-xl bg-slate-200/60 p-2 ring-1 ring-slate-200 sm:p-3 dark:bg-slate-800/60 dark:ring-slate-700"
+      >
+        <div id="cv-sheet" class="cv-sheet cv-single cv-font-sans shadow-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="mt-5 flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+    <Icon name="lock" class="mt-0.5 size-3.5 shrink-0" />
+    Your CV is built and stored in this browser only. Nothing is uploaded, and the draft is saved locally so you
+    can come back to it.
+  </p>
+</div>
+
+<style is:global>
+  .cv-sheet {
+    --cv-k: 1; /* "Fit to one page" scale. The step classes only change this. */
+    --cv-fs: 14px;
+    --cv-pad-y: 40px;
+    --cv-pad-x: 48px;
+    --cv-pad-b: 48px;
+    --cv-item-gap: 12px;
+    width: 794px;
+    min-height: 1123px;
+    padding: calc(var(--cv-pad-y) * var(--cv-k)) calc(var(--cv-pad-x) * var(--cv-k))
+      calc(var(--cv-pad-b) * var(--cv-k));
+    background: #ffffff;
+    color: #1f2937;
+    font-size: calc(var(--cv-fs) * var(--cv-k));
+    line-height: calc(1.5 * var(--cv-k));
+    transform-origin: top left;
+    overflow-wrap: anywhere;
+  }
+  .cv-sheet h1 {
+    margin: 0;
+    font-size: calc(30px * var(--cv-k));
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--cv-accent, #1f2937);
+  }
+  .cv-sheet h2,
+  .cv-sheet h3 {
+    color: inherit;
+  }
+  .cv-headline {
+    margin: 3px 0 0;
+    font-size: calc(16px * var(--cv-k));
+    color: #374151;
+  }
+  .cv-contact-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 8px 0 0;
+    color: #4b5563;
+    font-size: 12.5px;
+  }
+  .cv-contact-inline i {
+    font-style: normal;
+    color: #9ca3af;
+  }
+  .cv-h {
+    margin: calc(22px * var(--cv-k)) 0 calc(8px * var(--cv-k));
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--cv-accent, #1f2937);
+  }
+  .cv-h-line {
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--cv-accent, #1f2937) 35%, #e5e7eb);
+  }
+  .cv-h-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cv-accent, #1f2937) 12%, #ffffff);
+  }
+  .cv-h-caps {
+    letter-spacing: 0.18em;
+  }
+  .cv-item {
+    margin-bottom: calc(var(--cv-item-gap) * var(--cv-k));
+  }
+  .cv-item-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cv-item h3 {
+    margin: 0;
+    font-size: calc(14.5px * var(--cv-k));
+    font-weight: 700;
+  }
+  .cv-sub {
+    margin: 1px 0 0;
+    font-size: calc(13px * var(--cv-k));
+    color: #4b5563;
+  }
+  .cv-period {
+    margin: 0;
+    font-size: 12.5px;
+    color: #6b7280;
+    white-space: nowrap;
+  }
+  .cv-ul {
+    margin: calc(6px * var(--cv-k)) 0 0 18px;
+    padding: 0;
+    list-style: disc;
+  }
+  .cv-ul li {
+    margin-bottom: calc(3px * var(--cv-k));
+  }
+  .cv-p {
+    margin: 0;
+  }
+  .cv-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cv-skills li {
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--cv-accent, #1f2937) 9%, #f3f4f6);
+    font-size: 12.5px;
+  }
+  .cv-columns {
+    display: flex;
+    gap: var(--cv-gap, 24px);
+  }
+  .cv-aside {
+    width: var(--cv-aside, 200px);
+    flex-shrink: 0;
+  }
+  .cv-layout-side-left .cv-aside {
+    padding-right: 20px;
+    border-right: 1px solid #e5e7eb;
+  }
+  .cv-layout-side-right .cv-aside {
+    padding-left: 20px;
+    border-left: 1px solid #e5e7eb;
+  }
+  .cv-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .cv-contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+  }
+  .cv-contact li {
+    margin-bottom: 5px;
+  }
+  .cv-center {
+    text-align: center;
+  }
+  .cv-center .cv-contact-inline {
+    justify-content: center;
+  }
+  .cv-band {
+    margin: calc(-1 * var(--cv-pad-y) * var(--cv-k)) calc(-1 * var(--cv-pad-x) * var(--cv-k)) 24px;
+    padding: calc(34px * var(--cv-k)) calc(var(--cv-pad-x) * var(--cv-k));
+    background: var(--cv-accent, #0f172a);
+    color: #ffffff;
+  }
+  .cv-band h1,
+  .cv-band .cv-headline,
+  .cv-band .cv-contact-inline {
+    color: #ffffff;
+  }
+  .cv-band .cv-headline {
+    opacity: 0.88;
+  }
+  .cv-band .cv-contact-inline i {
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .cv-layout-compact {
+    --cv-fs: 13px;
+    --cv-pad-y: 32px;
+    --cv-pad-x: 40px;
+    --cv-pad-b: 32px;
+    --cv-item-gap: 9px;
+  }
+  /* "Fit to one page" steps. Each class only picks the scale in --cv-k, and the
+     base rules above do the rest. Print and the desktop preview only, so the
+     phone preview keeps its own readable layout. */
+  @media print, screen and (min-width: 768px) {
+    .cv-sheet.cv-tight-1 {
+      --cv-k: 0.95;
+    }
+    .cv-sheet.cv-tight-2 {
+      --cv-k: 0.9;
+    }
+    .cv-sheet.cv-tight-3 {
+      --cv-k: 0.85;
+    }
+    .cv-sheet.cv-tight-4 {
+      --cv-k: 0.8;
+    }
+    /* Step 5 is the last resort. Base text drops to about 10.6px, so use it
+       only for CVs that are one or two lines too long. */
+    .cv-sheet.cv-tight-5 {
+      --cv-k: 0.76;
+    }
+    /* Two-column templates: the side column is much shorter than the main one,
+       so it gives width to the main column before the text has to shrink. The
+       header already shows the contact line, so drop its side copy. */
+    .cv-sheet[class*='cv-tight-'].cv-layout-side-left,
+    .cv-sheet[class*='cv-tight-'].cv-layout-side-right {
+      --cv-pad-x: 32px;
+      --cv-gap: 12px;
+      --cv-aside: 130px;
+    }
+    .cv-sheet[class*='cv-tight-'] .cv-contact-block {
+      display: none;
+    }
+  }
+
+  .cv-font-serif {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .cv-font-sans {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  .cv-font-grotesk {
+    font-family: 'Segoe UI', Tahoma, Verdana, Arial, sans-serif;
+    letter-spacing: -0.005em;
+  }
+
+  /* Phones: show the CV at readable size instead of shrinking an A4 sheet to 40%. */
+  @media screen and (max-width: 767px) {
+    #cv-sheet {
+      width: 100%;
+      min-height: 0;
+      padding: 22px 20px 26px;
+      font-size: 13.5px;
+      transform: none !important;
+    }
+    #cv-scale-wrap {
+      height: auto !important;
+    }
+    #cv-sheet h1 {
+      font-size: 26px;
+    }
+    .cv-columns {
+      display: block;
+    }
+    .cv-layout-side-left .cv-aside,
+    .cv-layout-side-right .cv-aside {
+      width: auto;
+      padding: 0;
+      border: 0;
+      margin-bottom: 6px;
+    }
+    .cv-band {
+      margin: -22px -20px 18px;
+      padding: 24px 20px;
+    }
+    .cv-layout-compact {
+      padding: 22px 20px;
+    }
+  }
+
+  /* These rules are global, so every selector is scoped to pages that actually
+     contain the CV sheet. Other tool pages print normally. */
+  @media print {
+    @page cv {
+      size: A4;
+      margin: 0;
+    }
+    #cv-sheet {
+      page: cv;
+      width: 210mm;
+      min-height: 297mm;
+      transform: none !important;
+      box-shadow: none !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    /* Drop everything except the sheet and the wrappers holding it, so hidden
+       form/article content cannot add blank pages. The sheet stays in normal
+       flow, which also lets long CVs paginate. */
+    body:has(#cv-sheet) *:not(#cv-sheet, #cv-sheet *, :has(#cv-sheet)) {
+      display: none !important;
+    }
+    body :has(#cv-sheet) {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    /* fitPreview() sets an inline height on the preview shell. */
+    #cv-scale-wrap {
+      height: auto !important;
+    }
+  }
+</style>
+
+<script>
+  import '../../tools/cv-builder';
+</script>

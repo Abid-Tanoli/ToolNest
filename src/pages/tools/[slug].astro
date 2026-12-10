@@ -1,0 +1,263 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FAQ from '../../components/FAQ.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ToolCard from '../../components/ToolCard.astro';
+import Icon from '../../components/Icon.astro';
+
+import AgeCalculator from '../../components/tools/AgeCalculator.astro';
+import WordCounter from '../../components/tools/WordCounter.astro';
+import QrCodeGenerator from '../../components/tools/QrCodeGenerator.astro';
+import ImageCompressor from '../../components/tools/ImageCompressor.astro';
+import UnitConverter from '../../components/tools/UnitConverter.astro';
+import EmiCalculator from '../../components/tools/EmiCalculator.astro';
+import PercentageCalculator from '../../components/tools/PercentageCalculator.astro';
+import PasswordGenerator from '../../components/tools/PasswordGenerator.astro';
+import CaseConverter from '../../components/tools/CaseConverter.astro';
+import MergePdf from '../../components/tools/MergePdf.astro';
+import SplitPdf from '../../components/tools/SplitPdf.astro';
+import ImageToPdf from '../../components/tools/ImageToPdf.astro';
+import GraphGenerator from '../../components/tools/GraphGenerator.astro';
+import CvBuilder from '../../components/tools/CvBuilder.astro';
+import PptGenerator from '../../components/tools/PptGenerator.astro';
+
+import { tools, getCategory, relatedTools, type Tool } from '../../data/tools';
+import { SITE } from '../../data/site';
+
+const widgets: Record<string, any> = {
+  AgeCalculator,
+  WordCounter,
+  QrCodeGenerator,
+  ImageCompressor,
+  UnitConverter,
+  EmiCalculator,
+  PercentageCalculator,
+  PasswordGenerator,
+  CaseConverter,
+  MergePdf,
+  SplitPdf,
+  ImageToPdf,
+  GraphGenerator,
+  CvBuilder,
+  PptGenerator,
+};
+
+export async function getStaticPaths() {
+  return tools.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props as Props;
+const category = getCategory(tool.category);
+const related = relatedTools(tool);
+const Widget = widgets[tool.component];
+
+const articles = await getCollection('tools');
+const entry = articles.find((article) => article.id === tool.slug);
+const Content = entry ? (await render(entry)).Content : null;
+
+const canonical = `${SITE.url}/tools/${tool.slug}`;
+
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: tool.name,
+    url: canonical,
+    description: tool.seoDescription,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    featureList: tool.keywords,
+    isAccessibleForFree: true,
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: category?.name ?? 'Tools', item: `${SITE.url}/category/${tool.category}` },
+      { '@type': 'ListItem', position: 3, name: tool.name, item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: tool.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<BaseLayout title={tool.seoTitle} description={tool.seoDescription} canonical={canonical} jsonLd={jsonLd}>
+  <div class="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+    <Breadcrumbs
+      items={[
+        ...(category ? [{ label: category.name, href: `/category/${category.id}` }] : []),
+        { label: tool.name },
+      ]}
+    />
+  </div>
+
+  <div class="mx-auto grid max-w-5xl gap-8 px-4 pt-5 pb-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+    <div>
+      <header>
+        <div class="flex flex-wrap items-center gap-2">
+          {category && (
+            <a
+              href={`/category/${category.id}`}
+              class="chip bg-brand-50 text-brand-700 ring-1 ring-brand-100 hover:bg-brand-100 dark:bg-brand-900/40 dark:text-brand-200 dark:ring-brand-800"
+            >
+              {category.name}
+            </a>
+          )}
+          <span class="chip bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:ring-emerald-800">
+            Free
+          </span>
+          <span class="chip bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            No signup
+          </span>
+        </div>
+        <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">{tool.name}</h1>
+        <p class="mt-2 max-w-2xl text-lg leading-7 text-slate-600 dark:text-slate-400">
+          {tool.shortDescription}
+        </p>
+        <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:ring-emerald-800">
+          <Icon name="lock" class="size-3.5" />
+          100% private — processed in your browser
+        </p>
+      </header>
+
+      <div class="mt-6">
+        <Widget />
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <p>Works on Chrome, Safari, Firefox and Edge. No account needed.</p>
+        <button
+          type="button"
+          id="share-tool"
+          class="btn-ghost px-2.5 py-1 text-xs"
+          data-title={tool.name}
+          data-url={canonical}
+        >
+          <Icon name="copy" class="size-3.5" />
+          <span id="share-label">Copy link to this tool</span>
+        </button>
+      </div>
+
+      <AdSlot slot="result" />
+
+      {Content && (
+        <article class="prose-tool mt-10" id="guide">
+          <Content />
+        </article>
+      )}
+
+      <AdSlot slot="article" />
+
+      <FAQ items={tool.faq} />
+
+      <section class="mt-12" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="text-2xl font-bold tracking-tight">Related tools</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {related.map((item) => <ToolCard tool={item} />)}
+        </div>
+      </section>
+
+      <p class="mt-10 text-sm leading-6 text-slate-500 dark:text-slate-400">
+        Found a problem or need a tool that does not exist yet?
+        <a href="/contact" class="font-medium text-brand-700 underline underline-offset-2 dark:text-brand-300">Tell us</a>.
+      </p>
+    </div>
+
+    <aside class="hidden lg:block" aria-label="Tool information">
+      <div class="sticky top-24 space-y-4">
+        <div class="card p-4">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">At a glance</h2>
+          <dl class="mt-3 space-y-2 text-sm">
+            <div class="flex justify-between gap-2">
+              <dt class="text-slate-500 dark:text-slate-400">Price</dt>
+              <dd class="font-medium text-slate-900 dark:text-white">Free</dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-slate-500 dark:text-slate-400">Account</dt>
+              <dd class="font-medium text-slate-900 dark:text-white">Not required</dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-slate-500 dark:text-slate-400">Processing</dt>
+              <dd class="font-medium text-slate-900 dark:text-white">On your device</dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-slate-500 dark:text-slate-400">Uploads</dt>
+              <dd class="font-medium text-slate-900 dark:text-white">None</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">More in {category?.name}</h2>
+          <ul class="mt-3 space-y-2 text-sm">
+            {tools
+              .filter((t) => t.category === tool.category && t.slug !== tool.slug)
+              .map((t) => (
+                <li>
+                  <a href={`/tools/${t.slug}`} class="text-slate-600 hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">
+                    {t.name}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </div>
+
+        <AdSlot slot="sidebar" />
+      </div>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  // Remember recently used tools (max 8, newest first).
+  const slug = window.location.pathname.split('/').filter(Boolean).pop();
+  if (slug) {
+    try {
+      const existing = JSON.parse(localStorage.getItem('tn_recent') || '[]');
+      const list = Array.isArray(existing) ? existing : [];
+      const next = [slug, ...list.filter((item) => item !== slug)].slice(0, 8);
+      localStorage.setItem('tn_recent', JSON.stringify(next));
+    } catch {
+      /* storage may be blocked */
+    }
+  }
+
+  const shareButton = document.getElementById('share-tool');
+  shareButton?.addEventListener('click', async () => {
+    const url = shareButton.getAttribute('data-url') || window.location.href;
+    const title = shareButton.getAttribute('data-title') || document.title;
+    const label = document.getElementById('share-label');
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      if (label) {
+        label.textContent = 'Link copied!';
+        setTimeout(() => (label.textContent = 'Copy link to this tool'), 1800);
+      }
+    } catch {
+      if (label) label.textContent = 'Copy failed — select the address bar';
+    }
+  });
+</script>

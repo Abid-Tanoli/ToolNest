@@ -1,0 +1,83 @@
+---
+const tabs = [
+  { id: 'pc1', label: 'X% of Y' },
+  { id: 'pc2', label: 'X is what % of Y' },
+  { id: 'pc3', label: '% change' },
+];
+---
+
+<div data-tool="percentage-calculator" class="card p-5 sm:p-6">
+  <div role="tablist" aria-label="Percentage calculation type" class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+    {
+      tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${tab.id}-tab`}
+          aria-controls={`${tab.id}-panel`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          class:list={[
+            'flex-1 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
+            i === 0 ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300',
+          ]}
+        >
+          {tab.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div id="pc1-panel" role="tabpanel" aria-labelledby="pc1-tab" class="mt-5">
+    <div class="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+      <div>
+        <label for="pc1-pct" class="field-label">Percentage (%)</label>
+        <input id="pc1-pct" type="number" inputmode="decimal" class="input" placeholder="15" step="any" />
+      </div>
+      <span class="hidden pb-2.5 text-center text-sm font-medium text-slate-400 sm:block">of</span>
+      <div>
+        <label for="pc1-value" class="field-label">Number</label>
+        <input id="pc1-value" type="number" inputmode="decimal" class="input" placeholder="240" step="any" />
+      </div>
+    </div>
+    <div id="pc1-result" class="result-box mt-4" aria-live="polite">Enter both numbers to see the result.</div>
+  </div>
+
+  <div id="pc2-panel" role="tabpanel" aria-labelledby="pc2-tab" class="mt-5 hidden">
+    <div class="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+      <div>
+        <label for="pc2-part" class="field-label">Part (X)</label>
+        <input id="pc2-part" type="number" inputmode="decimal" class="input" placeholder="45" step="any" />
+      </div>
+      <span class="hidden pb-2.5 text-center text-sm font-medium text-slate-400 sm:block">of</span>
+      <div>
+        <label for="pc2-total" class="field-label">Whole (Y)</label>
+        <input id="pc2-total" type="number" inputmode="decimal" class="input" placeholder="300" step="any" />
+      </div>
+    </div>
+    <div id="pc2-result" class="result-box mt-4" aria-live="polite">Enter a part and a total.</div>
+  </div>
+
+  <div id="pc3-panel" role="tabpanel" aria-labelledby="pc3-tab" class="mt-5 hidden">
+    <div class="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+      <div>
+        <label for="pc3-from" class="field-label">Original value</label>
+        <input id="pc3-from" type="number" inputmode="decimal" class="input" placeholder="80" step="any" />
+      </div>
+      <span class="hidden pb-2.5 text-center text-sm font-medium text-slate-400 sm:block">→</span>
+      <div>
+        <label for="pc3-to" class="field-label">New value</label>
+        <input id="pc3-to" type="number" inputmode="decimal" class="input" placeholder="100" step="any" />
+      </div>
+    </div>
+    <div id="pc3-result" class="result-box mt-4" aria-live="polite">Enter the old and new values.</div>
+  </div>
+
+  <div class="mt-4 flex justify-end">
+    <button type="button" id="pc-reset" class="btn-ghost text-sm">Clear all fields</button>
+  </div>
+</div>
+
+<script>
+  import '../../tools/percentage-calculator';
+</script>

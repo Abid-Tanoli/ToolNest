@@ -1,0 +1,56 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<PageLayout
+  title="About ToolNest"
+  description="ToolNest is a free collection of browser-based tools built around one idea: your files should never leave your device."
+  intro="A small, independent project with a simple goal: useful tools that do not ask for your data."
+>
+  <h2>Why ToolNest exists</h2>
+  <p>
+    Most online utilities follow the same pattern. You upload a file, wait for a server to process it,
+    then download the result. It works, but it means your document or photo is copied to a machine you
+    do not control, sometimes kept for hours or days, and sometimes used to train models or build
+    profiles. For a payslip, a passport scan or a medical letter, that is a bad trade.
+  </p>
+  <p>
+    ToolNest flips the model. Every tool runs in your browser using standard web APIs — Canvas, Web
+    Workers, File API and open-source JavaScript libraries such as pdf-lib and qrcode. The file is read
+    from your device, processed in memory, and the result is handed straight back to you. No upload
+    step exists, so there is nothing to store, leak or retain.
+  </p>
+
+  <h2>What that means in practice</h2>
+  <ul>
+    <li><strong>Speed.</strong> No round trip to a server, so a 10 MB PDF merges as fast as your device can handle it.</li>
+    <li><strong>Privacy.</strong> Sensitive documents stay on your machine. Nothing is logged.</li>
+    <li><strong>Cost.</strong> The site is static, which keeps it free to run and free to use.</li>
+    <li><strong>Longevity.</strong> Once a page has loaded, most tools keep working even if your connection drops.</li>
+  </ul>
+
+  <h2>How the site is built</h2>
+  <p>
+    ToolNest is a static site built with Astro and TypeScript, styled with Tailwind CSS and hosted on a
+    global CDN. Heavy libraries are loaded only on the pages that need them, so a calculator does not
+    download a PDF engine. The pages are designed mobile-first, because most people use these tools on
+    a phone.
+  </p>
+
+  <h2>How it stays free</h2>
+  <p>
+    The site is supported by advertising. Ads are placed below tool results and inside guides, never
+    above the tool itself, and ad slots reserve their space so the page does not jump while they load.
+    Cookie consent is requested before any analytics or advertising script runs. If you prefer not to
+    accept, every tool still works.
+  </p>
+
+  <h2>Get in touch</h2>
+  <p>
+    Bug reports, feature requests and corrections are welcome at
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a> or through the
+    <a href="/contact">contact page</a>. Tool requests are especially useful: they decide what gets
+    built next.
+  </p>
+</PageLayout>

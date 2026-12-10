@@ -1,0 +1,63 @@
+---
+// Cookie consent banner. Choices are stored in localStorage under `tn_consent`.
+---
+
+<div
+  id="cookie-banner"
+  class="fixed inset-x-0 bottom-0 z-50 hidden border-t border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+  role="dialog"
+  aria-labelledby="cookie-title"
+  aria-describedby="cookie-desc"
+>
+  <div class="mx-auto flex max-w-5xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div class="max-w-2xl">
+      <h2 id="cookie-title" class="text-sm font-semibold text-slate-900 dark:text-white">
+        We use cookies — your choice
+      </h2>
+      <p id="cookie-desc" class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">
+        Essential cookies keep the site working. With your permission we also use analytics and
+        advertising cookies (Google Analytics and Google AdSense) to improve ToolNest and keep it
+        free. Your files are never uploaded. Read our
+        <a href="/privacy-policy" class="font-medium text-brand-700 underline underline-offset-2 dark:text-brand-300">privacy policy</a>.
+      </p>
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <button type="button" id="cookie-essential" class="btn-secondary">Essential only</button>
+      <button type="button" id="cookie-accept" class="btn-primary">Accept all</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'tn_consent';
+  const banner = document.getElementById('cookie-banner');
+
+  function readConsent(): { ads: boolean; analytics: boolean; ts: number } | null {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveConsent(ads: boolean, analytics: boolean) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ads, analytics, ts: Date.now() }));
+    } catch {
+      /* ignore */
+    }
+    banner?.classList.add('hidden');
+    window.dispatchEvent(new Event('tn:consent'));
+  }
+
+  if (banner && !readConsent()) {
+    banner.classList.remove('hidden');
+  }
+
+  document.getElementById('cookie-accept')?.addEventListener('click', () => saveConsent(true, true));
+  document.getElementById('cookie-essential')?.addEventListener('click', () => saveConsent(false, false));
+
+  // Allow the privacy page's "Cookie settings" button to reopen the banner.
+  window.addEventListener('tn:open-consent', () => banner?.classList.remove('hidden'));
+</script>

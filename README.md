@@ -1,0 +1,92 @@
+# ToolNest
+
+Free, privacy-first browser tools. Every tool runs entirely in the visitor's browser — files and text are never uploaded to a server.
+
+Built with **Astro 5** (static output), **TypeScript** and **Tailwind CSS v4**. Interactive tools are hydrated as small islands; heavy libraries (`pdf-lib`, `browser-image-compression`, `qrcode`) are loaded on demand only on the pages that need them.
+
+## Included tools (Phase 1)
+
+| Category | Tools |
+| --- | --- |
+| Calculators | Age Calculator, EMI Calculator, Percentage Calculator |
+| Image | Image Compressor |
+| PDF | Merge PDF, Split PDF, Image to PDF |
+| Text | Word Counter, Case Converter |
+| Converters | Unit Converter |
+| Developer & Security | QR Code Generator, Password Generator |
+
+Each tool has its own SEO page at `/tools/<slug>` with a unique title, meta description, canonical URL, breadcrumbs, JSON-LD (`WebApplication`, `FAQPage`, `BreadcrumbList`), a 500–700 word original article and six FAQs. Category pages live at `/category/<category>`, plus About, Contact, Privacy Policy, Terms, Disclaimer and a custom 404.
+
+## Getting started
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:4321
+```
+
+Production build and local preview:
+
+```bash
+npm run build      # writes static files to ./dist
+npm run preview    # serves the built site locally
+npm run check      # Astro + TypeScript diagnostics
+```
+
+## Project structure
+
+```
+src/
+  components/         Header, Footer, ToolCard, FAQ, AdSlot, CookieBanner, Icon…
+  components/tools/   One Astro component per tool (markup + script tag)
+  content/tools/      Original Markdown article for each tool
+  content.config.ts   Astro content collection (glob loader)
+  data/tools.json     Single source of truth for every tool
+  data/tools.ts       Typed helpers: categories, getTool, relatedTools…
+  data/conversions.ts Unit conversion factors
+  data/site.ts        Site name, domain, email, GA4 and AdSense IDs
+  layouts/            BaseLayout (SEO head, consent, JSON-LD), PageLayout
+  pages/              index, tools/[slug], category/[cat], legal pages, 404
+  styles/global.css   Tailwind theme tokens and component classes
+  tools/              Framework-free TypeScript tool logic
+public/               robots.txt, _headers (CSP + caching), favicon, OG image
+```
+
+## Configuration before launch
+
+1. **Domain** — update `site` in `astro.config.mjs` and `url` / `domain` in `src/data/site.ts`, then the `Sitemap:` line in `public/robots.txt`. The defaults use the placeholder `toolnest.example.com`.
+2. **Contact address** — set `email` in `src/data/site.ts`. It appears on the Contact page and in the footer. The Contact form posts to `/api/contact`, which does not exist on a static host; the form detects the failure and shows a `mailto:` fallback. If you want working form delivery, point the form action at a form service (e.g. Formspree, Cloudflare Worker) and update `src/pages/contact.astro`.
+3. **Analytics (GA4)** — put your measurement ID (`G-XXXXXXXXXX`) in `SITE.ga4Id`. Nothing loads until the visitor accepts analytics cookies.
+4. **AdSense** — put your `ca-pub-…` client ID in `SITE.adsenseClient`. Ad slots are invisible until it is set; each slot keeps a reserved minimum height so ads never shift the layout. To preview placements locally, pass `placeholder` to `<AdSlot />`.
+5. **Legal pages** — review Privacy, Terms and Disclaimer and fill in your business details where marked.
+
+Cookie consent: the banner stores the choice in `tn_consent` (`localStorage`) and gates GA4 and AdSense tags. Users can reopen the banner via the “Cookie settings” link in the footer.
+
+## Editing content
+
+All tool metadata lives in `src/data/tools.json` — name, slug, category, descriptions, SEO title/description, keywords, icon, component name, related tools, popularity flag and the FAQ list. Adding a tool means adding an entry there, an article in `src/content/tools/<slug>.md`, a component in `src/components/tools/`, its logic module in `src/tools/`, and registering the component in the `widgets` map in `src/pages/tools/[slug].astro`.
+
+Articles are plain Markdown with frontmatter:
+
+```yaml
+---
+title: "Age Calculator"
+description: "One-sentence summary used for the content collection."
+---
+```
+
+## Privacy notes
+
+- No uploads: all files are read with `FileReader`/`URL.createObjectURL` and processed in memory.
+- No accounts, no database, no server-side logging of tool input.
+- PDF libraries are bundled at build time; the app makes no runtime requests to third parties except consent-gated Google Analytics/AdSense.
+- `public/_headers` sets a strict CSP, HSTS, `nosniff`, `X-Frame-Options` and a restrictive permissions policy.
+
+## Deployment
+
+See [DEPLOY.md](./DEPLOY.md) for the step-by-step Cloudflare Pages setup, custom domain, HTTPS, Search Console, GA4, AdSense and the pre-launch QA checklist.
+
+## License
+
+Content and code in this repository are your own project files; third-party libraries keep their respective licenses.

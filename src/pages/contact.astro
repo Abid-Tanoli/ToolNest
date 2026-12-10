@@ -1,0 +1,120 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<PageLayout
+  title="Contact"
+  description="Report a bug, suggest a new tool or ask a question about ToolNest."
+  heading="Contact ToolNest"
+  intro="Found a bug, spotted a wrong result or want a tool that does not exist yet? Send a message."
+>
+  <p>
+    The fastest way to reach us is email:
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Messages about a specific tool should include the
+    tool name, your browser and what you expected to happen — that is usually enough to reproduce the
+    problem.
+  </p>
+
+  <form id="contact-form" class="not-prose card mt-8 space-y-4 p-5 sm:p-6" novalidate>
+    <div>
+      <label for="contact-name" class="field-label">Your name</label>
+      <input id="contact-name" name="name" type="text" class="input" autocomplete="name" required maxlength="100" />
+    </div>
+    <div>
+      <label for="contact-email" class="field-label">Email address</label>
+      <input id="contact-email" name="email" type="email" class="input" autocomplete="email" required maxlength="254" />
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Only used to reply. Never added to a mailing list.</p>
+    </div>
+    <div>
+      <label for="contact-message" class="field-label">Message</label>
+      <textarea id="contact-message" name="message" rows="6" class="input" required minlength="10" maxlength="4000"></textarea>
+    </div>
+
+    <!-- Honeypot: real users never fill this in. -->
+    <div class="absolute -left-[9999px]" aria-hidden="true">
+      <label for="contact-website">Website</label>
+      <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <p id="contact-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200" role="alert"></p>
+    <p id="contact-success" class="hidden rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200" role="status"></p>
+
+    <div class="flex items-center justify-between gap-3">
+      <p class="text-xs text-slate-500 dark:text-slate-400">We usually reply within a few working days.</p>
+      <button type="submit" id="contact-submit" class="btn-primary">Send message</button>
+    </div>
+  </form>
+
+  <h2>Before you write</h2>
+  <ul>
+    <li>Check the FAQ on the tool page — most "wrong result" reports are a settings question.</li>
+    <li>If a file fails to open, mention whether it is password-protected or scanned.</li>
+    <li>For privacy questions, see the <a href="/privacy-policy">privacy policy</a> first.</li>
+  </ul>
+</PageLayout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const errorBox = document.getElementById('contact-error') as HTMLElement | null;
+  const successBox = document.getElementById('contact-success') as HTMLElement | null;
+  const submit = document.getElementById('contact-submit') as HTMLButtonElement | null;
+
+  function setMessage(box: HTMLElement | null, text: string, show: boolean) {
+    if (!box) return;
+    box.textContent = text;
+    box.classList.toggle('hidden', !show);
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setMessage(errorBox, '', false);
+    setMessage(successBox, '', false);
+
+    const data = new FormData(form);
+    const name = String(data.get('name') ?? '').trim();
+    const email = String(data.get('email') ?? '').trim();
+    const message = String(data.get('message') ?? '').trim();
+    const website = String(data.get('website') ?? '');
+
+    if (website) {
+      // Honeypot tripped — pretend success for bots, do not send.
+      setMessage(successBox, 'Thanks for your message.', true);
+      form.reset();
+      return;
+    }
+    if (name.length < 2) {
+      setMessage(errorBox, 'Please enter your name.', true);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setMessage(errorBox, 'Please enter a valid email address.', true);
+      return;
+    }
+    if (message.length < 10) {
+      setMessage(errorBox, 'Please write at least 10 characters so we can help.', true);
+      return;
+    }
+
+    submit && (submit.disabled = true);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message }),
+      });
+      if (!response.ok) throw new Error('not-configured');
+      setMessage(successBox, 'Thanks — your message was sent. We will reply by email.', true);
+      form.reset();
+    } catch {
+      setMessage(
+        errorBox,
+        'The message service is not connected on this deployment. Please email us directly instead.',
+        true,
+      );
+    } finally {
+      submit && (submit.disabled = false);
+    }
+  });
+</script>

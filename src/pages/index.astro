@@ -1,0 +1,372 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ToolCard from '../components/ToolCard.astro';
+import Icon from '../components/Icon.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { SITE } from '../data/site';
+import { categories, tools, popularTools } from '../data/tools';
+
+const popular = popularTools();
+const toolMeta = Object.fromEntries(
+  tools.map((t) => [t.slug, { name: t.name, description: t.shortDescription, category: t.category }]),
+);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Free Online Tools',
+    url: SITE.url,
+    description: SITE.description,
+    hasPart: tools.map((tool) => ({
+      '@type': 'SoftwareApplication',
+      name: tool.name,
+      url: `${SITE.url}/tools/${tool.slug}`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Free Online Tools — Image, PDF, Calculators & Text"
+  description={SITE.description}
+  jsonLd={jsonLd}
+>
+  <section class="relative overflow-hidden border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <div
+      class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-brand-100),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.18),transparent_60%)]"
+      aria-hidden="true"
+    >
+    </div>
+    <div class="relative mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 sm:py-20">
+      <p class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:ring-emerald-800">
+        <Icon name="lock" class="size-3.5" />
+        No uploads · 100% private · free forever
+      </p>
+      <h1 class="mt-5 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        Everyday tools that run in your browser
+      </h1>
+      <p class="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-400">
+        Compress images, merge PDFs, calculate age or EMI, generate QR codes and more. No sign-up,
+        no watermark, and your files never leave your device.
+      </p>
+
+      <form action="/" method="get" role="search" class="mx-auto mt-8 max-w-xl">
+        <label for="home-search" class="sr-only">Search tools</label>
+        <div class="relative">
+          <Icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" />
+          <input
+            id="home-search"
+            type="search"
+            name="q"
+            placeholder="Search for a tool, e.g. compress image"
+            autocomplete="off"
+            class="w-full rounded-2xl border border-slate-200 bg-white py-4 pr-4 pl-12 text-base shadow-sm ring-1 ring-slate-900/5 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+        </div>
+      </form>
+
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        {
+          popular.slice(0, 4).map((tool) => (
+            <a
+              href={`/tools/${tool.slug}`}
+              class="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:text-brand-700 hover:ring-brand-300 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:text-brand-300"
+            >
+              {tool.name}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="recent-section" class="mt-10 hidden" aria-labelledby="recent-heading">
+      <div class="flex items-center gap-2">
+        <Icon name="refresh" class="size-5 text-brand-600" />
+        <h2 id="recent-heading" class="text-xl font-bold">Recently used</h2>
+      </div>
+      <div id="recent-grid" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+    </section>
+
+    <section id="favorites-section" class="mt-10 hidden" aria-labelledby="favorites-heading">
+      <div class="flex items-center gap-2">
+        <span class="text-amber-500">★</span>
+        <h2 id="favorites-heading" class="text-xl font-bold">Your favourites</h2>
+      </div>
+      <div id="favorites-grid" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+    </section>
+
+    <section class="mt-12" aria-labelledby="categories-heading">
+      <h2 id="categories-heading" class="text-2xl font-bold tracking-tight">Browse by category</h2>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          categories.map((category) => {
+            const count = tools.filter((t) => t.category === category.id).length;
+            return (
+              <a
+                href={`/category/${category.id}`}
+                class="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <Icon name={category.icon} />
+                </span>
+                <span class="min-w-0">
+                  <span class="block font-semibold text-slate-900 dark:text-white">{category.name}</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400">{count} tools</span>
+                </span>
+                <Icon name="arrow-right" class="ml-auto size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
+              </a>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <section id="tools" class="mt-14 scroll-mt-24" aria-labelledby="tools-heading">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="tools-heading" class="text-2xl font-bold tracking-tight">All tools</h2>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <span id="results-count">{tools.length}</span> tools · new ones added regularly
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        <button type="button" data-filter="all" class="chip bg-brand-600 text-white" aria-pressed="true">All</button>
+        {
+          categories.map((category) => (
+            <button
+              type="button"
+              data-filter={category.id}
+              class="chip bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+              aria-pressed="false"
+            >
+              {category.name}
+            </button>
+          ))
+        }
+      </div>
+
+      <div id="tools-grid" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {tools.map((tool) => <ToolCard tool={tool} />)}
+      </div>
+
+      <div id="no-results" class="mt-6 hidden rounded-2xl border border-dashed border-slate-300 p-10 text-center dark:border-slate-700">
+        <p class="text-lg font-semibold">No tools match your search</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Try a shorter phrase like “pdf”, “image” or “age”.</p>
+        <button type="button" id="clear-search" class="btn-secondary mt-4">Clear search</button>
+      </div>
+    </section>
+
+    <AdSlot slot="result" />
+
+    <section class="mt-12 grid gap-4 sm:grid-cols-3" aria-label="Why use ToolNest">
+      {
+        [
+          { icon: 'lock', title: 'Private by design', text: 'Files are processed on your device. Nothing is uploaded, stored or sold.' },
+          { icon: 'sparkles', title: 'Fast and light', text: 'Static pages with lazy-loaded libraries, so tools open instantly on mobile.' },
+          { icon: 'shield', title: 'Free, no signup', text: 'No accounts, no limits on daily use and no watermarks on your results.' },
+        ].map((item) => (
+          <div class="card p-5">
+            <span class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+              <Icon name={item.icon} />
+            </span>
+            <h2 class="mt-3 text-base font-semibold">{item.title}</h2>
+            <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">{item.text}</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="prose-tool mx-auto mt-14 max-w-3xl">
+      <h2>Free tools without the upload</h2>
+      <p>
+        Most online tool sites work the same way: you upload a file, wait for a server, then download
+        the result. That is slow, it costs the site money, and it means someone else holds your
+        document — if only for a few minutes. ToolNest takes a different approach. Every tool here is
+        built with browser APIs like Canvas, Web Workers and JavaScript libraries such as pdf-lib, so
+        the work happens on your own computer or phone.
+      </p>
+      <p>
+        The practical benefits are simple. Files convert faster because there is no upload wait. Large
+        PDFs and batches of photos are limited only by your device's memory. Sensitive documents —
+        contracts, ID scans, payslips — never cross the network. And because the site is static, it
+        keeps working long after the tab loads, even on a flaky connection.
+      </p>
+      <h2>Built for everyday tasks</h2>
+      <p>
+        The collection covers the jobs people actually search for: reducing a photo before attaching
+        it to an email, combining PDFs for a submission, checking a loan payment, converting units for
+        a recipe or a renovation, and generating a QR code for a menu or Wi-Fi guest network. Each tool
+        page includes a short guide so you can see exactly what the result means and which settings
+        matter.
+      </p>
+      <p>
+        New tools are added regularly. If something is missing, the <a href="/contact">contact page</a>
+        is the best place to ask — requests from real users decide what gets built next.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ toolMeta }}>
+  const cards = Array.from(document.querySelectorAll('[data-tool-card]'));
+  const grid = document.getElementById('tools-grid');
+  const countLabel = document.getElementById('results-count');
+  const noResults = document.getElementById('no-results');
+  const searchInput = document.getElementById('home-search');
+  const filterButtons = Array.from(document.querySelectorAll('[data-filter]'));
+
+  let activeCategory = 'all';
+  let query = '';
+
+  function applyFilters() {
+    let visible = 0;
+    const q = query.trim().toLowerCase();
+
+    cards.forEach((card) => {
+      const category = card.getAttribute('data-category') || '';
+      const haystack = [
+        card.getAttribute('data-name'),
+        card.getAttribute('data-keywords'),
+        card.getAttribute('data-description'),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const matchesCategory = activeCategory === 'all' || category === activeCategory;
+      const matchesQuery = !q || haystack.includes(q);
+      const show = matchesCategory && matchesQuery;
+      card.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+
+    if (countLabel) countLabel.textContent = String(visible);
+    noResults?.classList.toggle('hidden', visible !== 0);
+    grid?.classList.toggle('hidden', visible === 0);
+  }
+
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      activeCategory = button.getAttribute('data-filter') || 'all';
+      filterButtons.forEach((other) => {
+        const active = other === button;
+        other.setAttribute('aria-pressed', String(active));
+        other.classList.toggle('bg-brand-600', active);
+        other.classList.toggle('text-white', active);
+        other.classList.toggle('bg-white', !active);
+        other.classList.toggle('text-slate-600', !active);
+        other.classList.toggle('ring-1', !active);
+        other.classList.toggle('ring-slate-200', !active);
+        other.classList.toggle('dark:bg-slate-900', !active);
+        other.classList.toggle('dark:text-slate-300', !active);
+        other.classList.toggle('dark:ring-slate-700', !active);
+      });
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    query = searchInput.value;
+    applyFilters();
+  });
+
+  document.getElementById('clear-search')?.addEventListener('click', () => {
+    query = '';
+    if (searchInput) searchInput.value = '';
+    applyFilters();
+    searchInput?.focus();
+  });
+
+  // Pre-fill from ?q= so the header search works from any page.
+  const params = new URLSearchParams(window.location.search);
+  const initialQuery = params.get('q');
+  if (initialQuery && searchInput) {
+    searchInput.value = initialQuery;
+    query = initialQuery;
+  }
+  applyFilters();
+
+  function makeMiniCard(slug) {
+    const meta = toolMeta[slug];
+    if (!meta) return null;
+    const a = document.createElement('a');
+    a.href = `/tools/${slug}`;
+    a.className =
+      'card flex items-center gap-3 p-3 transition hover:-translate-y-0.5 hover:shadow-md';
+    const name = document.createElement('span');
+    name.className = 'text-sm font-semibold text-slate-900 dark:text-white';
+    name.textContent = meta.name;
+    const desc = document.createElement('span');
+    desc.className = 'block truncate text-xs text-slate-500 dark:text-slate-400';
+    desc.textContent = meta.description;
+    const wrap = document.createElement('span');
+    wrap.className = 'min-w-0';
+    wrap.append(name, desc);
+    a.append(wrap);
+    return a;
+  }
+
+  let recent = [];
+  let favorites = [];
+  try {
+    recent = JSON.parse(localStorage.getItem('tn_recent') || '[]');
+    favorites = JSON.parse(localStorage.getItem('tn_favorites') || '[]');
+  } catch {
+    recent = [];
+    favorites = [];
+  }
+
+  const recentGrid = document.getElementById('recent-grid');
+  if (Array.isArray(recent) && recent.length) {
+    recent.forEach((slug) => {
+      const card = makeMiniCard(slug);
+      if (card) recentGrid?.appendChild(card);
+    });
+    if (recentGrid?.children.length) document.getElementById('recent-section')?.classList.remove('hidden');
+  }
+
+  function renderFavorites() {
+    const gridEl = document.getElementById('favorites-grid');
+    if (!gridEl) return;
+    gridEl.innerHTML = '';
+    favorites.forEach((slug) => {
+      const card = makeMiniCard(slug);
+      if (card) gridEl.appendChild(card);
+    });
+    document.getElementById('favorites-section')?.classList.toggle('hidden', favorites.length === 0);
+  }
+
+  document.querySelectorAll('.favorite-btn').forEach((button) => {
+    const slug = button.getAttribute('data-fav');
+    if (!slug) return;
+    const active = favorites.includes(slug);
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('text-amber-500', active);
+
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (favorites.includes(slug)) {
+        favorites = favorites.filter((item) => item !== slug);
+      } else {
+        favorites = [...favorites, slug].slice(0, 20);
+      }
+      try {
+        localStorage.setItem('tn_favorites', JSON.stringify(favorites));
+      } catch {
+        /* ignore */
+      }
+      button.setAttribute('aria-pressed', String(favorites.includes(slug)));
+      button.classList.toggle('text-amber-500', favorites.includes(slug));
+      renderFavorites();
+    });
+  });
+
+  renderFavorites();
+</script>

@@ -1,0 +1,123 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<PageLayout
+  title="Privacy Policy"
+  description="How ToolNest handles files, cookies, analytics and advertising, including GDPR and CCPA rights."
+  heading="Privacy Policy"
+  updated="5 December 2026"
+>
+  <p>
+    This policy explains what happens to information when you use {SITE.domain}. It covers the tools,
+    the website itself, and the third-party services that help keep the site running. {SITE.name} is
+    operated by {SITE.legalName}; you can contact us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+
+  <h2>The short version</h2>
+  <ul>
+    <li>Files you open in a tool are processed in your browser and are never uploaded to us.</li>
+    <li>We do not require an account and do not collect names, addresses or payment details.</li>
+    <li>Analytics and advertising scripts run only after you accept them in the cookie banner.</li>
+    <li>You can withdraw consent at any time using the cookie settings button below.</li>
+  </ul>
+
+  <h2>Files and tool data</h2>
+  <p>
+    Every tool on this site is client-side. Images, PDFs and text are read by your browser, processed
+    in memory on your device, and discarded when you close or refresh the page. We never receive the
+    file, a copy of it, its filename or a thumbnail. There is no server-side processing endpoint for
+    files.
+  </p>
+  <p>
+    Some tools store a small preference locally — for example the EMI calculator remembers your last
+    numbers, and the password generator stores only your chosen length and character options. This data
+    lives in your browser's localStorage and never reaches us. Clearing site data removes it.
+  </p>
+
+  <h2>Cookies and local storage</h2>
+  <p>
+    Essential storage keeps the site usable: your theme choice (<code>tn_theme</code>), recently used
+    tools (<code>tn_recent</code>), favourites (<code>tn_favorites</code>) and your consent choice
+    (<code>tn_consent</code>). These are stored on your device and are not used to identify you.
+  </p>
+  <p>
+    Optional cookies are set only with your permission:
+  </p>
+  <ul>
+    <li><strong>Analytics</strong> — Google Analytics 4 helps us understand which tools are used and where pages fail. It may set cookies such as <code>_ga</code> and <code>_ga_*</code>.</li>
+    <li><strong>Advertising</strong> — Google AdSense and its partners may use cookies, including the DoubleClick cookie, to serve and measure ads. Google may use your prior visits to this and other sites to personalise ads.</li>
+  </ul>
+  <p>
+    If you choose "Essential only", neither script loads. You can change your mind with the button
+    below, and you can control cookies in your browser settings.
+  </p>
+  <p>
+    <button type="button" id="open-cookie-settings" class="not-prose btn-secondary">Cookie settings</button>
+  </p>
+
+  <h2>Third-party services</h2>
+  <p>
+    When enabled, Google Analytics and Google AdSense process data under their own policies. Google's
+    advertising policies are described at
+    <a href="https://policies.google.com/technologies/ads" rel="noopener" target="_blank">policies.google.com/technologies/ads</a>,
+    and you can opt out of personalised advertising at
+    <a href="https://adssettings.google.com" rel="noopener" target="_blank">adssettings.google.com</a>.
+    The site is hosted on Cloudflare Pages, which processes technical request data such as IP address
+    and user agent to deliver pages and protect against abuse.
+  </p>
+  <p>
+    The contact form, when enabled, sends your name, email and message to our form endpoint so we can
+    reply. We do not sell that information or add you to a marketing list.
+  </p>
+
+  <h2>Legal bases and your rights (GDPR/UK GDPR)</h2>
+  <p>
+    Where the GDPR applies, we rely on consent for analytics and advertising cookies, and on legitimate
+    interests for essential security and server logs. You have the right to access, correct or delete
+    personal data we hold, to object to processing, to withdraw consent, and to lodge a complaint with
+    your local data protection authority. Because we hold almost no personal data, most requests will
+    result in confirmation that no records exist. Email us to make a request.
+  </p>
+
+  <h2>California residents (CCPA/CPRA)</h2>
+  <p>
+    We do not sell personal information for money. Advertising partners may use cookies that count as
+    "sharing" under the CPRA when you consent. You can opt out by choosing "Essential only", and you
+    can exercise access or deletion rights by emailing us.
+  </p>
+
+  <h2>Children</h2>
+  <p>
+    The site is not directed at children under 13, and we do not knowingly collect personal information
+    from them. Tools are usable without providing any personal details.
+  </p>
+
+  <h2>Data retention and security</h2>
+  <p>
+    We do not store tool inputs. Contact messages are kept only as long as needed to answer them.
+    The site is served over HTTPS with strict security headers and a content security policy. No
+    method of transmission is perfectly secure, so avoid sending sensitive documents through the
+    contact form.
+  </p>
+
+  <h2>Changes to this policy</h2>
+  <p>
+    If the site adds services that change how data is handled, this page will be updated and the date
+    above will change. Continued use after an update means you accept the revised policy.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Questions about privacy can be sent to <a href={`mailto:${SITE.email}`}>{SITE.email}</a> or through
+    the <a href="/contact">contact page</a>.
+  </p>
+</PageLayout>
+
+<script>
+  document.getElementById('open-cookie-settings')?.addEventListener('click', () => {
+    window.dispatchEvent(new Event('tn:open-consent'));
+    document.getElementById('cookie-banner')?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  });
+</script>

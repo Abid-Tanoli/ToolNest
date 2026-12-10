@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { popularTools } from '../data/tools';
+import { SITE } from '../data/site';
+
+const popular = popularTools().slice(0, 4);
+---
+
+<BaseLayout title="Page not found" description="That page does not exist. Search ToolNest's free online tools instead." noindex>
+  <div class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+    <p class="text-sm font-bold tracking-widest text-brand-600 uppercase">404</p>
+    <h1 class="mt-3 text-4xl font-extrabold tracking-tight">This page has gone missing</h1>
+    <p class="mx-auto mt-3 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-400">
+      The link may be broken or the tool may have moved. Search from the header, or start with one of
+      the most used tools below.
+    </p>
+
+    <a href="/" class="btn-primary mt-6">
+      <Icon name="arrow-right" class="size-4" />
+      Back to all tools
+    </a>
+
+    <div class="mt-10 grid gap-3 text-left sm:grid-cols-2">
+      {
+        popular.map((tool) => (
+          <a href={`/tools/${tool.slug}`} class="card p-4 transition hover:shadow-md">
+            <span class="text-sm font-semibold text-slate-900 dark:text-white">{tool.name}</span>
+            <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{tool.shortDescription}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <p class="mt-10 text-sm text-slate-500 dark:text-slate-400">
+      Think this is a mistake? Email <a href={`mailto:${SITE.email}`} class="underline underline-offset-2">{SITE.email}</a>.
+    </p>
+  </div>
+</BaseLayout>

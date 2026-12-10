@@ -1,0 +1,68 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../data/site';
+---
+
+<PageLayout
+  title="Disclaimer"
+  description="Important limitations of the information and results provided by ToolNest."
+  heading="Disclaimer"
+  updated="5 December 2026"
+>
+  <p>
+    The information and tools on {SITE.domain} are provided for general informational purposes. While
+    we aim for accuracy, we make no guarantee that results are correct, complete or suitable for your
+    particular situation.
+  </p>
+
+  <h2>No professional advice</h2>
+  <p>
+    Nothing on this site constitutes financial, investment, legal, tax, medical or engineering advice.
+    The EMI calculator does not represent a loan offer; the age calculator does not determine legal
+    age for a jurisdiction; unit and percentage results do not replace professional calculations.
+    Always confirm critical figures with a qualified professional or the relevant authority.
+  </p>
+
+  <h2>Results depend on your input</h2>
+  <p>
+    Calculators return exactly what the inputs describe. A wrong date, an annual rate entered as a
+    monthly rate, or a unit selected from the wrong system will produce a wrong but confident-looking
+    answer. Check your inputs before relying on an output, and sanity-check the magnitude of the result.
+  </p>
+
+  <h2>File processing</h2>
+  <p>
+    Tools run in your browser, so you are responsible for keeping backups of your original files. We
+    cannot recover a file if your browser crashes, your device runs out of memory, or you close the tab
+    before downloading the result. Some PDFs with encryption or unusual structure cannot be processed;
+    the tool will show an error rather than silently producing a broken file.
+  </p>
+
+  <h2>External links</h2>
+  <p>
+    The site may link to third-party websites and services. We do not control their content, accuracy
+    or availability, and a link is not an endorsement. Their terms and privacy policies apply when you
+    visit them.
+  </p>
+
+  <h2>Advertising</h2>
+  <p>
+    The site is supported by advertising. Ads are clearly labelled and placed away from tool controls,
+    but we do not control which ads are shown. If you see an ad that seems misleading or inappropriate,
+    please report it through the <a href="/contact">contact page</a> so we can block the source. Some
+    outbound links may be affiliate links in the future; any such relationship will be disclosed.
+  </p>
+
+  <h2>No warranty</h2>
+  <p>
+    The site is provided "as is" without warranties of any kind, express or implied, including
+    merchantability, fitness for a particular purpose and non-infringement. Use of the site is at your
+    own risk.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Spotted an error or something that looks wrong? Tell us at
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we will investigate.
+  </p>
+</PageLayout>

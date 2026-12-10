@@ -1,0 +1,49 @@
+---
+import { conversionCategories } from '../../data/conversions';
+import Icon from '../Icon.astro';
+---
+
+<div data-tool="unit-converter" class="card p-5 sm:p-6">
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="uc-category" class="field-label">Category</label>
+      <select id="uc-category" class="select">
+        {conversionCategories.map((c) => <option value={c.id}>{c.name}</option>)}
+      </select>
+    </div>
+    <div>
+      <label for="uc-precision" class="field-label">Decimal places</label>
+      <select id="uc-precision" class="select">
+        {[0, 1, 2, 3, 4, 6, 8, 10].map((p) => <option value={p} selected={p === 4}>{p}</option>)}
+      </select>
+    </div>
+  </div>
+
+  <div class="mt-5 grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
+    <div>
+      <label for="uc-from-value" class="field-label">From</label>
+      <input id="uc-from-value" type="number" inputmode="decimal" step="any" class="input mb-2" value="1" />
+      <select id="uc-from-unit" class="select" aria-label="Convert from unit"></select>
+    </div>
+    <div class="flex justify-center pb-2">
+      <button type="button" id="uc-swap" class="btn-secondary size-11 rounded-full p-0" aria-label="Swap units">
+        <Icon name="swap" class="size-5" />
+      </button>
+    </div>
+    <div>
+      <label for="uc-to-value" class="field-label">To</label>
+      <input id="uc-to-value" type="number" inputmode="decimal" step="any" class="input mb-2" />
+      <select id="uc-to-unit" class="select" aria-label="Convert to unit"></select>
+    </div>
+  </div>
+
+  <p id="uc-formula" class="result-box mt-5 font-mono text-sm" aria-live="polite">1 m = 1 m</p>
+
+  <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+    Type in either field — the other side updates live. Factors follow international standards.
+  </p>
+</div>
+
+<script>
+  import '../../tools/unit-converter';
+</script>

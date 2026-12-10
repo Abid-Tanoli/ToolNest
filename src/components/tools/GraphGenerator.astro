@@ -1,0 +1,89 @@
+---
+import Icon from '../Icon.astro';
+---
+
+<div data-tool="graph-generator" class="card p-5 sm:p-6">
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="gg-type" class="field-label">Chart type</label>
+          <select id="gg-type" class="select">
+            <option value="bar">Bar</option>
+            <option value="line">Line</option>
+            <option value="area">Area</option>
+            <option value="pie">Pie</option>
+          </select>
+        </div>
+        <div>
+          <label for="gg-color" class="field-label">Colour theme</label>
+          <select id="gg-color" class="select">
+            <option value="indigo">Indigo</option>
+            <option value="emerald">Emerald</option>
+            <option value="sunset">Sunset</option>
+            <option value="slate">Slate</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label for="gg-title" class="field-label">Chart title</label>
+        <input id="gg-title" type="text" class="input" placeholder="Monthly sales" />
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between">
+          <label for="gg-data" class="field-label mb-0">Data — one row per item</label>
+          <span id="gg-count" class="text-xs text-slate-500 dark:text-slate-400">6 data points</span>
+        </div>
+        <textarea id="gg-data" rows="8" class="input mt-1.5 resize-y font-mono text-sm" spellcheck="false"
+          placeholder="Label, value&#10;January, 120&#10;February, 185"></textarea>
+        <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+          Format: <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">Label, value</code> — commas, semicolons,
+          tabs or a spreadsheet paste all work.
+        </p>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <input id="gg-values" type="checkbox" class="size-4 accent-brand-600" checked />
+          Show values on chart
+        </label>
+        <button type="button" id="gg-reset" class="btn-ghost px-3 py-1.5 text-sm">Reset example</button>
+      </div>
+
+      <p id="gg-error" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200" role="alert"></p>
+    </div>
+
+    <div>
+      <div class="flex min-h-[260px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200 dark:bg-slate-800/50 dark:ring-slate-700">
+        <div id="gg-preview" class="w-full [&_svg]:h-auto [&_svg]:w-full"></div>
+        <div id="gg-empty" class="flex flex-col items-center gap-2 py-10 text-center text-slate-400">
+          <Icon name="chart" class="size-16" strokeWidth={1.2} />
+          <p class="text-sm">Your chart appears here</p>
+          <p class="max-w-[15rem] text-xs">Type labels and numbers on the left, or paste a column from a spreadsheet.</p>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" id="gg-download-png" class="btn-primary flex-1" disabled>
+          <Icon name="download" class="size-4" />
+          PNG
+        </button>
+        <button type="button" id="gg-download-svg" class="btn-secondary flex-1" disabled>
+          <Icon name="download" class="size-4" />
+          SVG
+        </button>
+      </div>
+
+      <p class="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+        <Icon name="lock" class="mt-0.5 size-3.5 shrink-0" />
+        Charts are drawn in your browser. Your numbers are never uploaded or stored.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../../tools/graph-generator';
+</script>
