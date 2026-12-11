@@ -4,9 +4,8 @@ Target host: **Cloudflare Pages** (static build from `./dist`). Follow the steps
 
 Before you start, replace the placeholders:
 
-- `astro.config.mjs` → `site: 'https://yourdomain.com'`
-- `src/data/site.ts` → `domain`, `url`, `email`
-- `public/robots.txt` → the `Sitemap:` URL
+- `src/data/site.ts` → `DOMAIN` (one edit: `astro.config.mjs` and `/robots.txt` read `SITE.url` from it)
+- `src/data/site.ts` → `email`
 
 ---
 

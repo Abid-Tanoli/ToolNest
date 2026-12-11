@@ -55,6 +55,8 @@ import { SITE } from '../data/site';
 </PageLayout>
 
 <script>
+  import { SITE } from '../data/site';
+
   const form = document.getElementById('contact-form') as HTMLFormElement | null;
   const errorBox = document.getElementById('contact-error') as HTMLElement | null;
   const successBox = document.getElementById('contact-success') as HTMLElement | null;
@@ -96,21 +98,37 @@ import { SITE } from '../data/site';
       return;
     }
 
+    // No form service set: open the visitor's email app with the message ready.
+    // This works on any static host and needs no account.
+    if (!SITE.formEndpoint) {
+      const subject = encodeURIComponent(`ToolNest message from ${name}`);
+      const body = encodeURIComponent(`${message}\n\n---\nFrom: ${name}\nEmail: ${email}`);
+      window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
+      setMessage(
+        successBox,
+        'Your email app should open with the message ready. Press Send there. If nothing opened, email us at ' +
+          SITE.email +
+          '.',
+        true,
+      );
+      return;
+    }
+
     submit && (submit.disabled = true);
 
     try {
-      const response = await fetch('/api/contact', {
+      const response = await fetch(SITE.formEndpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name, email, message, _subject: `ToolNest message from ${name}` }),
       });
-      if (!response.ok) throw new Error('not-configured');
+      if (!response.ok) throw new Error(`status-${response.status}`);
       setMessage(successBox, 'Thanks — your message was sent. We will reply by email.', true);
       form.reset();
     } catch {
       setMessage(
         errorBox,
-        'The message service is not connected on this deployment. Please email us directly instead.',
+        `The message could not be sent. Please email us directly at ${SITE.email}.`,
         true,
       );
     } finally {

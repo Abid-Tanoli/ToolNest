@@ -50,13 +50,13 @@ src/
   pages/              index, tools/[slug], category/[cat], legal pages, 404
   styles/global.css   Tailwind theme tokens and component classes
   tools/              Framework-free TypeScript tool logic
-public/               robots.txt, _headers (CSP + caching), favicon, OG image
+public/               _headers (CSP + caching), favicon, OG image
 ```
 
 ## Configuration before launch
 
-1. **Domain** — update `site` in `astro.config.mjs` and `url` / `domain` in `src/data/site.ts`, then the `Sitemap:` line in `public/robots.txt`. The defaults use the placeholder `toolnest.example.com`.
-2. **Contact address** — set `email` in `src/data/site.ts`. It appears on the Contact page and in the footer. The Contact form posts to `/api/contact`, which does not exist on a static host; the form detects the failure and shows a `mailto:` fallback. If you want working form delivery, point the form action at a form service (e.g. Formspree, Cloudflare Worker) and update `src/pages/contact.astro`.
+1. **Domain** — change `DOMAIN` in `src/data/site.ts`. That is the only edit: `SITE.url` feeds the canonical links, the sitemap and `/robots.txt`.
+2. **Contact address** — set `email` in `src/data/site.ts`. It appears on the Contact page and in the footer. The Contact form sends messages through the Formspree endpoint in `SITE.formEndpoint`. While that stays empty, the form opens the visitor's email app with the message filled in, so it works on any static host without an extra service.
 3. **Analytics (GA4)** — put your measurement ID (`G-XXXXXXXXXX`) in `SITE.ga4Id`. Nothing loads until the visitor accepts analytics cookies.
 4. **AdSense** — put your `ca-pub-…` client ID in `SITE.adsenseClient`. Ad slots are invisible until it is set; each slot keeps a reserved minimum height so ads never shift the layout. To preview placements locally, pass `placeholder` to `<AdSlot />`.
 5. **Legal pages** — review Privacy, Terms and Disclaimer and fill in your business details where marked.
