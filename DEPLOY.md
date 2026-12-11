@@ -61,8 +61,10 @@ These headers come from `vercel.json`. Vercel does not read `public/_headers`; t
 Without a form service, the form opens the visitor's email app. That works, but the visitor must send the message from their own mail app.
 To collect messages in your inbox:
 
-1. Sign in at <https://formspree.io> and create a free form.
-2. Copy the endpoint. It looks like `https://formspree.io/f/abcdwxyz`.
+1. Sign in at <https://formspree.io>. Create a form with **+ Add New → New Form**.
+   Set the name to `ToolNest contact form` and the recipient to `visionaryabidi@gmail.com`.
+2. Open the new form and copy the endpoint from the **Integration** section.
+   It looks like `https://formspree.io/f/abcdwxyz`.
 3. Put it in `src/data/site.ts`:
 
    ```ts
@@ -70,10 +72,14 @@ To collect messages in your inbox:
    ```
 
 4. Commit and push. Vercel redeploys on its own.
-5. Send one test message from the live site. Formspree asks you to confirm your email address on the first submission.
+5. Send one test message from the live site. A form made in the dashboard needs no email confirmation; the first message arrives in your inbox. Check the spam folder if it is missing.
 6. If the send fails, the page shows an error with your email address. Check the browser console: the CSP in `vercel.json` must allow `https://formspree.io` in `connect-src`. It already does.
 
-The free plan has a monthly submission limit. Check the current limit on the Formspree pricing page.
+In the form settings you can also check **Restrict to domain** and set it to `toolnestfree.vercel.app`.
+That stops other sites from posting to your form.
+
+The free plan gives 50 submissions a month across all forms, 30 days of history and two linked email addresses.
+Check the current limit on the Formspree pricing page before you rely on it for a lot of traffic.
 
 ## 5. Add your own domain later (optional)
 

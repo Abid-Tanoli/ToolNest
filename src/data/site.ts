@@ -17,5 +17,5 @@ export const SITE = {
   adsenseClient: '',
   // Formspree form endpoint, e.g. 'https://formspree.io/f/abcdwxyz'.
   // Leave empty and the contact form opens the visitor's email app instead.
-  formEndpoint: '',
+  formEndpoint: 'https://formspree.io/f/mljnjnqk',
 } as const;
