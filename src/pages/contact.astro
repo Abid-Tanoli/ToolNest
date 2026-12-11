@@ -68,6 +68,21 @@ import { SITE } from '../data/site';
     box.classList.toggle('hidden', !show);
   }
 
+  // Writes the note and a real mailto link, then lets the browser hand the
+  // message to the email app. The link stays, so the visitor can try again if
+  // the hand-off is blocked.
+  function openMailApp(url: string) {
+    if (!successBox) return;
+    successBox.textContent = 'Your email app should open with the message ready. Press Send there. If nothing opened, ';
+    const link = document.createElement('a');
+    link.href = url;
+    link.className = 'font-semibold underline';
+    link.textContent = 'open your email app';
+    successBox.append(link, ` or email us at ${SITE.email}.`);
+    successBox.classList.remove('hidden');
+    link.click();
+  }
+
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     setMessage(errorBox, '', false);
@@ -103,14 +118,7 @@ import { SITE } from '../data/site';
     if (!SITE.formEndpoint) {
       const subject = encodeURIComponent(`ToolNest message from ${name}`);
       const body = encodeURIComponent(`${message}\n\n---\nFrom: ${name}\nEmail: ${email}`);
-      window.location.href = `mailto:${SITE.email}?subject=${subject}&body=${body}`;
-      setMessage(
-        successBox,
-        'Your email app should open with the message ready. Press Send there. If nothing opened, email us at ' +
-          SITE.email +
-          '.',
-        true,
-      );
+      openMailApp(`mailto:${SITE.email}?subject=${subject}&body=${body}`);
       return;
     }
 
