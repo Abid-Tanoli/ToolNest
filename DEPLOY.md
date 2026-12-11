@@ -1,126 +1,159 @@
-# Deploying ToolNest
+# Deploying ToolNest on Vercel
 
-Target host: **Cloudflare Pages** (static build from `./dist`). Follow the steps in order; do not skip the pre-launch QA at the end.
+Target host: **Vercel**, free Hobby plan, static build from `./dist`.
+Follow the steps in order. The last section is the pre-launch checklist.
 
-Before you start, replace the placeholders:
+The site is fully static. It needs no server, no database and no adapter.
+Vercel runs `npm run build` and serves the `dist` folder.
 
-- `src/data/site.ts` → `DOMAIN` (one edit: `astro.config.mjs` and `/robots.txt` read `SITE.url` from it)
-- `src/data/site.ts` → `email`
+Before you start, check these two values in `src/data/site.ts`:
+
+- `DOMAIN` — must match the name you give the Vercel project.
+- `email` — the address that visitors see.
 
 ---
 
 ## 1. Push the project to GitHub
 
+The repository already has commits, so do not run `git init` again.
+Create an empty repository on GitHub (no README, no .gitignore), then:
+
 ```bash
-git init
-git add .
-git commit -m "Initial ToolNest site"
-git branch -M main
 git remote add origin https://github.com/<your-username>/toolnest.git
-git push -u origin main
+git push -u origin master
 ```
 
-Keep `node_modules/` and `dist/` out of Git — both are already in `.gitignore`.
+`node_modules/`, `dist/`, `.astro/`, `tmp/` and `.env` stay out of Git. They are already in `.gitignore`.
 
-## 2. Create the Cloudflare Pages project
+## 2. Import the project in Vercel
 
-1. Sign in at <https://dash.cloudflare.com> → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Authorise GitHub and pick the `toolnest` repository.
-3. Build settings:
-   - **Framework preset:** Astro
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-   - **Root directory:** `/` (leave blank)
-4. Under **Environment variables (advanced)** add `NODE_VERSION` = `20` (or newer) so the build uses a supported Node runtime.
-5. Click **Save and Deploy**. The first build takes 1–3 minutes.
+1. Sign in at <https://vercel.com> with GitHub.
+2. Choose **Add New… → Project** and import the `toolnest` repository.
+3. Set **Project Name** to `toolnestfree`. This gives the URL `https://toolnestfree.vercel.app`, which matches `DOMAIN` in `src/data/site.ts`.
+   If the name is taken, pick another free name and change `DOMAIN` in the same commit. Nothing else needs an edit: `astro.config.mjs` and `/robots.txt` read `SITE.url`.
+4. Leave the framework settings as Vercel detects them (Astro):
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Install Command:** `npm install`
+   - **Node.js Version:** 20 or newer (22 is the default today)
+5. Click **Deploy**. The first build takes about 1–3 minutes.
 
-You get a preview URL such as `https://toolnest.pages.dev`. Every push to `main` redeploys production; other branches and pull requests get their own preview URLs.
+Every push to `master` redeploys production. Other branches and pull requests get their own preview URL.
 
-## 3. Add your custom domain
+## 3. Check the first deploy
 
-1. In the Pages project → **Custom domains** → **Set up a custom domain**.
-2. Enter the apex domain, e.g. `yourdomain.com`, and confirm. If the domain's DNS is already on Cloudflare, the required records are created automatically; otherwise add the CNAME/A records Cloudflare shows you at your registrar.
-3. Repeat for `www.yourdomain.com` if you want it to work as well.
-4. Wait for the status to read **Active** (usually minutes, up to 24 hours for DNS propagation).
+Open the URL and check these points:
 
-## 4. HTTPS
+- The homepage, a tool page and `/contact/` load.
+- `https://toolnestfree.vercel.app/robots.txt` shows `Sitemap: https://toolnestfree.vercel.app/sitemap-index.xml`.
+- `https://toolnestfree.vercel.app/sitemap-index.xml` lists your pages.
+- The security headers are present. Run:
 
-Cloudflare issues a free certificate automatically once the domain is active. No configuration is required.
+```bash
+curl -I https://toolnestfree.vercel.app/
+```
 
-- Set **SSL/TLS → Overview → Encryption mode** to **Full (strict)**.
-- Enable **Always Use HTTPS** under **SSL/TLS → Edge Certificates**.
-- Optionally enable HSTS (the site already sends `Strict-Transport-Security` via `public/_headers`; only preload if you are certain the domain will stay HTTPS-only).
+Look for `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Strict-Transport-Security`.
+These headers come from `vercel.json`. Vercel does not read `public/_headers`; that file is only used if you move to Cloudflare Pages. If you change a header, change both files.
 
-## 5. Redirect www to the apex domain (or the reverse)
+## 4. Make the contact form deliver messages
 
-Pick one canonical host and redirect the other. Using Cloudflare **Rules → Redirect Rules**:
+Without a form service, the form opens the visitor's email app. That works, but the visitor must send the message from their own mail app.
+To collect messages in your inbox:
 
-1. **Create rule** → name it `www to apex`.
-2. If incoming requests match: **Hostname** `equals` `www.yourdomain.com`.
-3. Then: **Static redirect** → URL `https://yourdomain.com` with expression `concat("https://yourdomain.com", http.request.uri.path)`, status **301**, preserve query string.
-4. Save and deploy the rule.
+1. Sign in at <https://formspree.io> and create a free form.
+2. Copy the endpoint. It looks like `https://formspree.io/f/abcdwxyz`.
+3. Put it in `src/data/site.ts`:
 
-Mirror the rule if you prefer `www` as canonical (redirect apex → `www`). Only one direction should still serve the site.
+   ```ts
+   formEndpoint: 'https://formspree.io/f/abcdwxyz',
+   ```
+
+4. Commit and push. Vercel redeploys on its own.
+5. Send one test message from the live site. Formspree asks you to confirm your email address on the first submission.
+6. If the send fails, the page shows an error with your email address. Check the browser console: the CSP in `vercel.json` must allow `https://formspree.io` in `connect-src`. It already does.
+
+The free plan has a monthly submission limit. Check the current limit on the Formspree pricing page.
+
+## 5. Add your own domain later (optional)
+
+The `*.vercel.app` URL is free and works now. A real domain helps AdSense and search results.
+
+1. Buy a domain from any registrar.
+2. In the Vercel project: **Settings → Domains → Add**, then enter the domain.
+3. At your registrar, add the DNS records Vercel shows (usually an `A` record for the apex and a `CNAME` for `www`).
+4. Wait for the status **Valid Configuration**. Vercel adds the HTTPS certificate for free.
+5. Change `DOMAIN` in `src/data/site.ts` to the new domain, commit and push. The canonical links, the sitemap and `/robots.txt` follow it.
+6. Choose one host as canonical (`example.com` or `www.example.com`) and set the other to redirect in **Settings → Domains**.
 
 ## 6. Google Search Console
 
-1. Go to <https://search.google.com/search-console> → **Add property** → **Domain** and enter `yourdomain.com`. Verify with the DNS TXT record Cloudflare shows (add it under **DNS → Records**, type TXT, name `@`).
-2. Once verified, open **Sitemaps** and submit `https://yourdomain.com/sitemap-index.xml`.
-3. Use **URL Inspection** on the homepage and two tool pages, then **Request indexing**.
-4. Check **Pages** after a few days for coverage errors. `robots.txt` already allows everything and points at the sitemap.
+1. Open <https://search.google.com/search-console> → **Add property** → **URL prefix** → `https://toolnestfree.vercel.app/`.
+2. Choose the **HTML file** method. Download the file, put it in `public/`, commit and push, then click **Verify**. Delete the file afterwards only if you use another method; the file must stay for the property to stay verified.
+3. Open **Sitemaps** and submit `https://toolnestfree.vercel.app/sitemap-index.xml`.
+4. Use **URL Inspection** on the homepage and two tool pages, then **Request indexing**.
+5. Check **Pages** after a few days for coverage errors.
+
+DNS verification does not work for a `vercel.app` address, because you do not control that domain. Use the HTML file method, or the HTML tag method by adding the meta tag to `src/layouts/BaseLayout.astro`.
 
 ## 7. Google Analytics 4
 
-1. Create a GA4 property at <https://analytics.google.com> and copy the **Measurement ID** (`G-XXXXXXXXXX`).
-2. Set `ga4Id` in `src/data/site.ts`, commit and push. The tag is injected by `BaseLayout.astro` **only after the visitor accepts analytics cookies**, so it will not fire for everyone — that is intentional for GDPR compliance.
-3. In GA4, confirm realtime traffic after visiting the site and accepting the banner.
-4. Mark key events (e.g. `file_download`, `tool_use` if you add them) as conversions where useful.
+1. Create a GA4 property at <https://analytics.google.com> and copy the measurement ID (`G-XXXXXXXXXX`).
+2. Set `ga4Id` in `src/data/site.ts`, commit and push.
+3. The tag loads only after the visitor accepts analytics cookies. `BaseLayout.astro` handles this, and it is on purpose.
+4. Visit the live site, accept the banner, then check Realtime in GA4.
 
-## 8. AdSense checklist
+## 8. AdSense
 
-Do this only after the site is live, indexed and has a few pages of original content.
+Do this only after the site is live, indexed and has a few original pages.
 
-1. Apply at <https://adsense.google.com> with the production domain. Add the site and wait for review (days to a few weeks).
+1. Apply at <https://adsense.google.com>. AdSense needs a domain you own, so add the custom domain from step 5 first.
 2. After approval, copy your publisher ID (`ca-pub-XXXXXXXXXXXXXXXX`).
-3. Set `adsenseClient` in `src/data/site.ts`, commit, push, and redeploy.
-4. Add the AdSense verification script only if Google asks for it (site-level verification can also be done with the `ads.txt` file they provide — place it in `public/ads.txt`).
-5. Confirm slots render: one below tool results, one inside the article, one sidebar slot on wide screens. Every slot has a fixed minimum height so ads never shift the layout (no CLS).
-6. Keep ad density reasonable: no ads above the fold on mobile, no ads inside interactive controls.
+3. Set `adsenseClient` in `src/data/site.ts`, commit and push.
+4. Add the `ads.txt` file Google gives you to `public/ads.txt` if Google asks for it.
+5. Check that each slot renders: one below tool results, one inside the article, one sidebar slot on wide screens. Every slot keeps a minimum height, so ads do not move the layout.
+6. Keep ad density low: no ad above the fold on phones, no ad inside a tool control.
 
-## 9. Pre-launch QA checklist
+## 9. Free plan notes
+
+- The Hobby plan is for personal, non-commercial use. Vercel reviews this. If you later sell a tool or add paid features, check their terms and likely upgrade.
+- Every push builds a preview. You can roll back from **Deployments → … → Promote to Production** if a deploy is bad.
+- Logs for each build are under **Deployments**; open the failed build to see the error.
+
+## 10. Pre-launch QA checklist
 
 Content and SEO
 
-- [ ] Domain, email, GA4 and AdSense values replaced; no `toolnest.example.com` left anywhere (`grep -r "toolnest.example.com" src public astro.config.mjs`).
-- [ ] All 12 tool pages return 200 and show the tool, article and six FAQs.
-- [ ] Every page has a unique `<title>`, meta description and canonical URL.
-- [ ] `sitemap-index.xml` lists all pages; `robots.txt` points at it.
-- [ ] JSON-LD validates in the Rich Results Test (WebApplication, FAQPage, BreadcrumbList).
+- [ ] No old domain is left: `grep -rn "toolnestfree.vercel.app" src public astro.config.mjs vercel.json` returns only the values you expect, and `grep -rn "example.com" src public astro.config.mjs` returns nothing.
+- [ ] All 15 tool pages return 200 and show the tool, the article and six FAQs.
+- [ ] Every page has a unique `<title>`, meta description and canonical URL with the live domain.
+- [ ] `sitemap-index.xml` lists all pages and `robots.txt` points at it.
+- [ ] JSON-LD passes the Rich Results Test (WebApplication, FAQPage, BreadcrumbList).
 - [ ] Legal pages (Privacy, Terms, Disclaimer, About, Contact) are complete and accurate.
 
-Functionality (test in Chrome, Firefox and Safari, desktop and phone)
+Functionality (Chrome, Firefox and Safari; desktop and phone)
 
-- [ ] Age, EMI, Percentage, Unit and Case tools produce correct results for known inputs.
+- [ ] Age, EMI, Percentage, Unit and Case tools give correct results for known inputs.
 - [ ] Word Counter updates live and counts characters with and without spaces.
-- [ ] Password Generator output copies correctly and respects length/character options.
-- [ ] QR Generator creates text and Wi-Fi codes that scan on two phones; PNG and SVG download.
-- [ ] Image Compressor handles multiple JPG/PNG/WebP files and downloads smaller versions.
-- [ ] Merge PDF preserves page order; Split PDF handles ranges like `1-3,5`; Image to PDF respects page size, orientation and margin.
-- [ ] Each tool works with the network throttled to offline after first load (client-side processing).
-- [ ] Theme toggle persists across pages; no flash of the wrong theme on reload.
-- [ ] Cookie banner: rejecting keeps GA4/AdSense from loading; accepting loads them; the footer link reopens it.
-- [ ] Keyboard-only run-through of the homepage filter, a tool form and the FAQ accordions.
-- [ ] 404 page renders for an unknown URL.
+- [ ] Password Generator output copies correctly and respects the options.
+- [ ] QR Generator makes text and Wi-Fi codes that scan on two phones; PNG and SVG download.
+- [ ] Image Compressor handles several JPG/PNG/WebP files and downloads smaller versions.
+- [ ] Merge PDF keeps page order; Split PDF handles ranges like `1-3,5`; Image to PDF respects page size, orientation and margin.
+- [ ] Each tool still works with the network set to offline after the first load.
+- [ ] Theme toggle persists across pages, with no flash of the wrong theme.
+- [ ] Cookie banner: "Essential only" stops GA4 and AdSense; "Accept all" loads them; the Cookie settings button on the privacy policy page reopens the banner.
+- [ ] Contact form: one click shows the note, and the email app opens (or the mailto link works).
+- [ ] Keyboard-only run through the homepage search, a tool form and the FAQ accordions.
+- [ ] The 404 page appears for an unknown URL.
 
 Performance and accessibility
 
-- [ ] Lighthouse (mobile) scores 90+ for Performance, Accessibility, Best Practices and SEO on the homepage and one PDF tool page.
+- [ ] Lighthouse (mobile) scores 90 or more for Performance, Accessibility, Best Practices and SEO on the homepage and one PDF tool page.
 - [ ] No layout shift from ad slots or images.
 - [ ] Contrast passes AA in both themes.
-- [ ] `public/_headers` is served (check response headers with `curl -I https://yourdomain.com`) and the CSP causes no console errors.
-- [ ] Test the deployed custom domain, not just `*.pages.dev`, including the HTTPS redirect and www redirect.
+- [ ] `curl -I` shows the CSP and no page logs a CSP error in the console.
 
 After launch
 
-- [ ] Submit the sitemap, then monitor Search Console coverage and Core Web Vitals.
-- [ ] Re-run Lighthouse monthly and after any new tool is added.
+- [ ] Submit the sitemap, then watch Search Console coverage and Core Web Vitals.
+- [ ] Run Lighthouse again each month and after every new tool.

@@ -61,7 +61,7 @@ public/               _headers (CSP + caching), favicon, OG image
 4. **AdSense** — put your `ca-pub-…` client ID in `SITE.adsenseClient`. Ad slots are invisible until it is set; each slot keeps a reserved minimum height so ads never shift the layout. To preview placements locally, pass `placeholder` to `<AdSlot />`.
 5. **Legal pages** — review Privacy, Terms and Disclaimer and fill in your business details where marked.
 
-Cookie consent: the banner stores the choice in `tn_consent` (`localStorage`) and gates GA4 and AdSense tags. Users can reopen the banner via the “Cookie settings” link in the footer.
+Cookie consent: the banner stores the choice in `tn_consent` (`localStorage`) and gates GA4 and AdSense tags. Users can reopen the banner with the “Cookie settings” button on the privacy policy page.
 
 ## Editing content
 
@@ -85,7 +85,7 @@ description: "One-sentence summary used for the content collection."
 
 ## Deployment
 
-See [DEPLOY.md](./DEPLOY.md) for the step-by-step Cloudflare Pages setup, custom domain, HTTPS, Search Console, GA4, AdSense and the pre-launch QA checklist.
+The site is static, so any static host works. See [DEPLOY.md](./DEPLOY.md) for the free Vercel setup, the contact form service, a custom domain, Search Console, GA4, AdSense and the pre-launch QA checklist.
 
 ## License
 
