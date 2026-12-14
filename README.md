@@ -85,7 +85,9 @@ description: "One-sentence summary used for the content collection."
 
 ## Deployment
 
-The site is static, so any static host works. See [DEPLOY.md](./DEPLOY.md) for the free Vercel setup, the contact form service, a custom domain, Search Console, GA4, AdSense and the pre-launch QA checklist.
+The site is static, so any static host works. See [DEPLOY.md](./DEPLOY.md) for the free Cloudflare Pages setup, the contact form service, a custom domain, Search Console, GA4, AdSense and the pre-launch QA checklist.
+
+Use Cloudflare Pages for ads: its free plan allows a site that earns money. The Vercel Hobby plan does not.
 
 ## License
 
