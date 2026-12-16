@@ -40,8 +40,8 @@ import Icon from '../Icon.astro';
         </div>
       </div>
 
-      <div class="mt-4 grid grid-cols-2 gap-3">
-        <div>
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="col-span-2 sm:col-span-1">
           <label for="qr-size" class="field-label">Size (px)</label>
           <select id="qr-size" class="select qr-input">
             <option value="256">256 × 256</option>
@@ -49,15 +49,13 @@ import Icon from '../Icon.astro';
             <option value="1024">1024 × 1024</option>
           </select>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label for="qr-dark" class="field-label">Code</label>
-            <input id="qr-dark" type="color" value="#0f172a" class="h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800 qr-input" />
-          </div>
-          <div>
-            <label for="qr-light" class="field-label">Background</label>
-            <input id="qr-light" type="color" value="#ffffff" class="h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800 qr-input" />
-          </div>
+        <div>
+          <label for="qr-dark" class="field-label">Code</label>
+          <input id="qr-dark" type="color" value="#0f172a" class="h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800 qr-input" />
+        </div>
+        <div>
+          <label for="qr-light" class="field-label">Background</label>
+          <input id="qr-light" type="color" value="#ffffff" class="h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800 qr-input" />
         </div>
       </div>
     </div>

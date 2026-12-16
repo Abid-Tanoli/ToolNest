@@ -78,6 +78,7 @@ import { pptThemes } from '../../data/ppt-themes';
   #pp-preview .pp-card {
     container-type: inline-size;
     aspect-ratio: 16 / 9;
+    --pp-k: 1;
   }
   #pp-preview .pp-card-inner {
     display: flex;
@@ -87,28 +88,32 @@ import { pptThemes } from '../../data/ppt-themes';
     padding: 6cqw 7cqw;
   }
   #pp-preview .pp-kicker {
-    font-size: 3.1cqw;
+    font-size: calc(3.1cqw * var(--pp-k));
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.18em;
     text-transform: uppercase;
   }
   #pp-preview .pp-card-title {
-    margin-top: 1.4cqw;
-    font-size: 6.2cqw;
+    margin-top: calc(1.4cqw * var(--pp-k));
+    font-size: calc(6.2cqw * var(--pp-k));
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
   #pp-preview .pp-card-bullets {
-    margin-top: 2.6cqw;
-    padding-left: 4.4cqw;
+    margin-top: calc(2.6cqw * var(--pp-k));
+    padding-left: calc(4.4cqw * var(--pp-k));
     list-style: disc;
-    font-size: 4.4cqw;
+    font-size: calc(4.4cqw * var(--pp-k));
     line-height: 1.4;
   }
   #pp-preview .pp-card-bullets li + li {
     margin-top: 0.5cqw;
+  }
+  #pp-preview .pp-more {
+    list-style: none;
+    opacity: 0.75;
   }
 </style>
 

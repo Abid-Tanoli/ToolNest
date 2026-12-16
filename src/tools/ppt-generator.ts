@@ -79,9 +79,18 @@ What we need
     }
 
     // Type sizes scale with the card (cqw) so the preview stays readable on phones
-    // and matches the real slide proportions at any width.
-    const card = (heading: string, bullets: string[], isTitle = false) =>
-      `<div class="pp-card overflow-hidden rounded-lg ring-1 ring-black/10" style="background:#${theme.bg};color:#${theme.text}">
+    // and matches the real slide proportions at any width. A card shows up to 8
+    // bullets; fitPreviewCards() shrinks the type when a slide still needs more room.
+    const MAX_PREVIEW_BULLETS = 8;
+    const card = (heading: string, bullets: string[], isTitle = false) => {
+      const shownBullets = bullets.slice(0, MAX_PREVIEW_BULLETS);
+      const extra = bullets.length - shownBullets.length;
+      const bulletItems =
+        shownBullets.map((line) => `<li>${escapeHtml(line)}</li>`).join('') +
+        (extra > 0
+          ? `<li class="pp-more">+ ${extra} more bullet${extra === 1 ? '' : 's'}</li>`
+          : '');
+      return `<div class="pp-card overflow-hidden rounded-lg ring-1 ring-black/10" style="background:#${theme.bg};color:#${theme.text}">
         <div class="pp-card-inner">
           ${
             isTitle
@@ -89,13 +98,10 @@ What we need
               : ''
           }
           <p class="pp-card-title" style="color:#${theme.title}">${escapeHtml(heading)}</p>
-          ${
-            bullets.length
-              ? `<ul class="pp-card-bullets">${bullets.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
-              : ''
-          }
+          ${bullets.length ? `<ul class="pp-card-bullets">${bulletItems}</ul>` : ''}
         </div>
       </div>`;
+    };
 
     const titleSlide = card(
       titleInput.value.trim() || 'Untitled presentation',
@@ -110,8 +116,31 @@ What we need
         ? `<p class="col-span-full text-xs text-slate-500 dark:text-slate-400">+ ${slides.length - shown.length} more slides in the download</p>`
         : '');
 
+    fitPreviewCards();
     emptyState.classList.add('hidden');
     downloadButton.disabled = false;
+  }
+
+  // Reduce the preview type step by step until each slide's content fits its 16:9 box.
+  function fitPreviewCards(): void {
+    const steps = [1, 0.92, 0.85, 0.78, 0.72, 0.66, 0.6, 0.55];
+    preview.querySelectorAll<HTMLElement>('.pp-card').forEach((cardEl) => {
+      const inner = cardEl.querySelector<HTMLElement>('.pp-card-inner');
+      if (!inner) return;
+      for (const k of steps) {
+        cardEl.style.setProperty('--pp-k', String(k));
+        const cardRect = cardEl.getBoundingClientRect();
+        let fits = true;
+        for (const child of Array.from(inner.children)) {
+          const r = (child as HTMLElement).getBoundingClientRect();
+          if (r.top < cardRect.top + 2 || r.bottom > cardRect.bottom - 2) {
+            fits = false;
+            break;
+          }
+        }
+        if (fits) break;
+      }
+    });
   }
 
   function escapeHtml(value: string): string {
