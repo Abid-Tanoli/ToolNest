@@ -117,7 +117,7 @@ const jsonLd = [
                 </span>
                 <span class="min-w-0">
                   <span class="block font-semibold text-slate-900 dark:text-white">{category.name}</span>
-                  <span class="block text-xs text-slate-500 dark:text-slate-400">{count} tools</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400">{count} {count === 1 ? 'tool' : 'tools'}</span>
                 </span>
                 <Icon name="arrow-right" class="ml-auto size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
               </a>
@@ -299,7 +299,7 @@ const jsonLd = [
     const a = document.createElement('a');
     a.href = `/tools/${slug}`;
     a.className =
-      'card flex items-center gap-3 p-3 transition hover:-translate-y-0.5 hover:shadow-md';
+      'card flex min-w-0 items-center gap-3 overflow-hidden p-3 transition hover:-translate-y-0.5 hover:shadow-md';
     const name = document.createElement('span');
     name.className = 'text-sm font-semibold text-slate-900 dark:text-white';
     name.textContent = meta.name;
@@ -307,7 +307,7 @@ const jsonLd = [
     desc.className = 'block truncate text-xs text-slate-500 dark:text-slate-400';
     desc.textContent = meta.description;
     const wrap = document.createElement('span');
-    wrap.className = 'min-w-0';
+    wrap.className = 'min-w-0 flex-1';
     wrap.append(name, desc);
     a.append(wrap);
     return a;

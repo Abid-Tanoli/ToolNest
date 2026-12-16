@@ -40,9 +40,9 @@ import { SITE } from '../data/site';
     <p id="contact-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200" role="alert"></p>
     <p id="contact-success" class="hidden rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200" role="status"></p>
 
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-xs text-slate-500 dark:text-slate-400">We usually reply within a few working days.</p>
-      <button type="submit" id="contact-submit" class="btn-primary">Send message</button>
+      <button type="submit" id="contact-submit" class="btn-primary w-full shrink-0 whitespace-nowrap sm:w-auto">Send message</button>
     </div>
   </form>
 
