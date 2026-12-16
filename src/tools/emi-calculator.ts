@@ -92,11 +92,11 @@ if (root) {
       balance = Math.max(0, balance - principal);
       rows.push(
         `<tr class="border-b border-slate-100 dark:border-slate-800">
-          <td class="px-3 py-2 tabular-nums">${month}</td>
-          <td class="px-3 py-2 text-right tabular-nums">${fmt.format(payment)}</td>
-          <td class="px-3 py-2 text-right tabular-nums">${fmt.format(principal)}</td>
-          <td class="px-3 py-2 text-right tabular-nums">${fmt.format(interest)}</td>
-          <td class="px-3 py-2 text-right tabular-nums">${fmt.format(balance)}</td>
+          <td class="px-2 py-2 tabular-nums sm:px-3">${month}</td>
+          <td class="px-2 py-2 text-right tabular-nums sm:px-3">${fmt.format(payment)}</td>
+          <td class="hidden px-2 py-2 text-right tabular-nums sm:table-cell sm:px-3">${fmt.format(principal)}</td>
+          <td class="hidden px-2 py-2 text-right tabular-nums sm:table-cell sm:px-3">${fmt.format(interest)}</td>
+          <td class="px-2 py-2 text-right tabular-nums sm:px-3">${fmt.format(balance)}</td>
         </tr>`,
       );
     }
