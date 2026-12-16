@@ -45,9 +45,9 @@ git push -u origin master
 5. Set the build command to `npm run build`.
 6. Click **Save and Deploy**. The first build takes about 1–3 minutes.
 
-Note: the Cloudflare flow created a copy of the source in a second GitHub repository, `Abid-Tanoli/toolnestfree` (default branch `main`).
-The build log shows `Cloning seed repository ... Pushing to destination: https://github.com/Abid-Tanoli/toolnestfree.git`.
-Workers Builds deploys from the connected repository, so a push to `ToolNest` does not deploy until the Worker is connected to `ToolNest` (Settings → Builds → Git repository) or the change is pushed to `toolnestfree`.
+The Worker `toolnestfree` is connected to the repository `Abid-Tanoli/ToolNest` on branch `master` (Settings → Builds → Git repository).
+Every push to `master` starts a Workers Build and deploys production.
+The earlier copy repository `Abid-Tanoli/toolnestfree` is no longer connected and is not used.
 
 Every push to the connected branch redeploys production. Other branches get their own preview URL.
 The free plan allows 500 builds a month and 100,000 requests a day. That is enough for a new site.
