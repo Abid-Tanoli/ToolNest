@@ -1,0 +1,12 @@
+{
+  "name": "toolnestfree",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

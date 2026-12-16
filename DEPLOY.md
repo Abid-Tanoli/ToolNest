@@ -52,6 +52,11 @@ Workers Builds deploys from the connected repository, so a push to `ToolNest` do
 Every push to the connected branch redeploys production. Other branches get their own preview URL.
 The free plan allows 500 builds a month and 100,000 requests a day. That is enough for a new site.
 
+The repository includes `wrangler.jsonc`. It sets the Worker name (`toolnestfree`), the compatibility date and the static assets folder (`./dist`).
+Workers Builds runs `npm run build` and then `npx wrangler deploy`, which reads this file.
+Without it the deploy step fails, because Wrangler does not know which Worker to update or which folder to upload.
+If you rename the Worker, change `name` in `wrangler.jsonc` and `DOMAIN` in `src/data/site.ts` together.
+
 ## 3. Check the first deploy
 
 Open the URL and check these points:
