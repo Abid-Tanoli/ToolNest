@@ -54,6 +54,8 @@ npm run test:camelrun-mock
 
 It runs the script against `scripts/camelrun-mock-preload.mjs`, a fake camelRun API, and checks these cases: a normal run, `events.send()` failure (turn timer cleared, stream aborted, cleanup still runs), and cleanup failure for session, agent, environment or all three (non-zero exit code, every cleanup step attempted).
 
+Manual live check: `.github/workflows/camelrun-live.yml` runs the same script on `workflow_dispatch` only, using the `CAMELRUN_API_KEY` GitHub secret. It runs the mock test first, then the live check, so a broken script fails before any credit is used.
+
 ## Project structure
 
 ```
