@@ -34,6 +34,18 @@ npm run preview    # serves the built site locally
 npm run check      # Astro + TypeScript diagnostics
 ```
 
+## camelRun agent check (server-side, optional)
+
+`scripts/camelrun-agent.mjs` uses `@anthropic-ai/sdk` with the Claude Managed Agents-compatible API at `https://run.camelai.com/anthropic`. It creates a cloud environment, an agent and a session, sends one `user.message`, requires an `agent.message` reply and a clean idle outcome, then sends a follow-up in the same session. The static site build does not use it.
+
+Set a camelRun tenant key (`cr_live_...`) as `CAMELRUN_API_KEY` and run:
+
+```bash
+node scripts/camelrun-agent.mjs
+```
+
+`.env.example` lists `CAMELRUN_API_KEY`. `CAMELRUN_MODEL` is optional. It defaults to `azure/gpt-6-luna`, which the camelRun free starter credit covers; set it to another camelRun model id (for example `claude-sonnet-5-5` with account credits) if needed. To load a key from a local `.env` file (ignored by Git), use `node --env-file=.env scripts/camelrun-agent.mjs`.
+
 ## Project structure
 
 ```

@@ -23,6 +23,7 @@
     "tailwindcss": "^4.1.11"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@types/qrcode": "^1.5.5",
     "typescript": "^5.8.3"
   }
