@@ -46,6 +46,14 @@ node scripts/camelrun-agent.mjs
 
 `.env.example` lists `CAMELRUN_API_KEY`. `CAMELRUN_MODEL` is optional. It defaults to `azure/gpt-6-luna`, which the camelRun free starter credit covers; set it to another camelRun model id (for example `claude-sonnet-5-5` with account credits) if needed. To load a key from a local `.env` file (ignored by Git), use `node --env-file=.env scripts/camelrun-agent.mjs`.
 
+Local mock test (no API key, no network, no credit):
+
+```bash
+npm run test:camelrun-mock
+```
+
+It runs the script against `scripts/camelrun-mock-preload.mjs`, a fake camelRun API, and checks these cases: a normal run, `events.send()` failure (turn timer cleared, stream aborted, cleanup still runs), and cleanup failure for session, agent, environment or all three (non-zero exit code, every cleanup step attempted).
+
 ## Project structure
 
 ```

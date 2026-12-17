@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test:camelrun-mock": "node scripts/camelrun-mock-test.mjs",
     "astro": "astro"
   },
   "dependencies": {

@@ -1,0 +1,97 @@
+// Runs scripts/camelrun-agent.mjs against a local fetch mock. No API key, no network, no credit.
+// Usage: npm run test:camelrun-mock  (or: node scripts/camelrun-mock-test.mjs)
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const preloadUrl = new URL('./camelrun-mock-preload.mjs', import.meta.url).href;
+const scriptPath = path.join(here, 'camelrun-agent.mjs');
+
+function runMock(env = {}) {
+  const res = spawnSync(process.execPath, ['--import', preloadUrl, scriptPath], {
+    encoding: 'utf8',
+    timeout: 30_000,
+    env: {
+      ...process.env,
+      // Dummy key: the mock never uses it and the script never prints it.
+      CAMELRUN_API_KEY: 'cr_test_mock',
+      ...env,
+    },
+  });
+  const out = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
+  return { status: res.status, out };
+}
+
+const scenarios = [
+  {
+    name: 'normal run: exit 0, both turns pass, all cleanup steps called',
+    env: {},
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS turn 1')) return 'turn 1 did not pass';
+      if (!r.out.includes('PASS turn 2')) return 'turn 2 did not pass';
+      if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+    },
+  },
+  {
+    name: 'send fail: exit 1, timer cleared, stream aborted, cleanup still called',
+    env: { MOCK_FAIL_SEND: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('TIMEOUT SET')) return 'turn timer was not set';
+      if (!r.out.includes('TIMEOUT CLEARED')) return 'turn timer was not cleared';
+      if (!r.out.includes('STREAM ABORTED')) return 'stream was not aborted';
+      if (!r.out.includes('mock send fail')) return 'send error was not reported';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  ...['session', 'agent', 'environment'].flatMap((step) => [
+    {
+      name: `cleanup fail (${step}): exit non-zero, both turns pass`,
+      env: { MOCK_FAIL_CLEANUP: step },
+      expect: (r) => {
+        if (r.status === 0) return 'expected non-zero exit code';
+        if (!r.out.includes('PASS turn 1') || !r.out.includes('PASS turn 2')) return 'turns should still pass';
+        if (!r.out.includes(`CLEANUP FAIL ${step}`)) return `missing CLEANUP FAIL ${step} line`;
+        for (const s of ['session', 'agent', 'environment']) {
+          if (!r.out.includes(`CLEANUP CALL ${s}`)) return `cleanup ${s} was not attempted`;
+        }
+      },
+    },
+  ]),
+  {
+    name: 'cleanup fail (all): exit non-zero, all three cleanup steps attempted',
+    env: { MOCK_FAIL_CLEANUP: 'all' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      for (const s of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP FAIL ${s}`)) return `missing CLEANUP FAIL ${s} line`;
+      }
+    },
+  },
+];
+
+let failed = 0;
+for (const s of scenarios) {
+  const r = runMock(s.env);
+  const problem = s.expect(r);
+  if (problem) {
+    failed += 1;
+    console.error(`FAIL mock test: ${s.name}\n  reason: ${problem}\n  exit: ${r.status}\n------ output ------\n${r.out}\n-------------------`);
+  } else {
+    console.log(`PASS mock test: ${s.name}`);
+  }
+}
+
+if (failed) {
+  console.error(`\n${failed} of ${scenarios.length} mock scenarios failed.`);
+  process.exit(1);
+}
+console.log(`\nAll ${scenarios.length} mock scenarios passed. No API key or network used.`);
