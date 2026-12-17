@@ -7,7 +7,9 @@ const BASE_URL = 'https://run.camelai.com/anthropic';
 // camelRun passes through any model id with a provider prefix. The free starter credit covers azure/gpt-6-luna;
 // set CAMELRUN_MODEL (for example claude-sonnet-5-5 with account credits) to use another model.
 const MODEL = process.env.CAMELRUN_MODEL || 'azure/gpt-6-luna';
-const TURN_TIMEOUT_MS = 180_000;
+const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
+const TURN_TIMEOUT_MS =
+  Number.isFinite(parsedTurnTimeout) && parsedTurnTimeout > 0 ? parsedTurnTimeout : 180_000;
 const REMEMBER_WORD = 'toolnest-alpha';
 
 const apiKey = process.env.CAMELRUN_API_KEY;
@@ -62,11 +64,11 @@ async function runTurn(sessionId, prompt) {
     }
   } catch (err) {
     if (!timedOut) throw err;
-    errors.push(`timed out after ${TURN_TIMEOUT_MS / 1000}s`);
   } finally {
     clearTimeout(timer);
     stream.controller.abort();
   }
+  if (timedOut) errors.push(`timed out after ${TURN_TIMEOUT_MS / 1000}s`);
 
   return { replies: replies.filter(Boolean), errors, stopReason, endedEarly };
 }

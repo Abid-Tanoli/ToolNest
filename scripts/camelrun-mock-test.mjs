@@ -52,6 +52,21 @@ const scenarios = [
       if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
     },
   },
+  {
+    name: 'turn timeout: exit non-zero, timer cleared, stream aborted',
+    env: { MOCK_TIMEOUT: '1', CAMELRUN_TURN_TIMEOUT_MS: '50' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('TIMEOUT SET')) return 'turn timer was not set';
+      if (!r.out.includes('TIMEOUT CLEARED')) return 'turn timer was not cleared';
+      if (!r.out.includes('STREAM ABORTED')) return 'stream was not aborted';
+      if (!r.out.includes('timed out after')) return 'timeout error was not reported';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
   ...['session', 'agent', 'environment'].flatMap((step) => [
     {
       name: `cleanup fail (${step}): exit non-zero, both turns pass`,
