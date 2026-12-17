@@ -1,0 +1,167 @@
+// camelRun check for durable agents through the Claude Managed Agents-compatible API.
+// Server-side only: reads CAMELRUN_API_KEY from the environment and never prints it.
+// Usage: node scripts/camelrun-agent.mjs (or: node --env-file=.env scripts/camelrun-agent.mjs)
+import Anthropic from '@anthropic-ai/sdk';
+
+const BASE_URL = 'https://run.camelai.com/anthropic';
+// camelRun passes through any model id with a provider prefix. The free starter credit covers azure/gpt-6-luna;
+// set CAMELRUN_MODEL (for example claude-sonnet-5-5 with account credits) to use another model.
+const MODEL = process.env.CAMELRUN_MODEL || 'azure/gpt-6-luna';
+const TURN_TIMEOUT_MS = 180_000;
+const REMEMBER_WORD = 'toolnest-alpha';
+
+const apiKey = process.env.CAMELRUN_API_KEY;
+if (!apiKey) {
+  console.error('CAMELRUN_API_KEY is not set. Set your camelRun tenant key (cr_live_...) in the environment.');
+  process.exit(1);
+}
+
+const client = new Anthropic({ baseURL: BASE_URL, apiKey });
+
+function textOf(content) {
+  return (content ?? [])
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text)
+    .join('')
+    .trim();
+}
+
+// Open the session stream, send one user.message, and read events until the turn goes idle.
+async function runTurn(sessionId, prompt) {
+  const stream = await client.beta.sessions.events.stream(sessionId, {
+    event_deltas: ['agent.message'],
+  });
+
+  const replies = [];
+  const errors = [];
+  let stopReason = null;
+  let endedEarly = false;
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    stream.controller.abort();
+  }, TURN_TIMEOUT_MS);
+
+  try {
+    await client.beta.sessions.events.send(sessionId, {
+      events: [{ type: 'user.message', content: [{ type: 'text', text: prompt }] }],
+    });
+    for await (const ev of stream) {
+      if (ev.type === 'agent.message') {
+        replies.push(textOf(ev.content));
+      } else if (ev.type === 'session.error') {
+        errors.push(`${ev.error?.type ?? 'unknown_error'}: ${ev.error?.message ?? 'no message'}`);
+      } else if (ev.type === 'session.status_idle') {
+        stopReason = ev.stop_reason?.type ?? null;
+        break;
+      } else if (ev.type === 'session.status_terminated' || ev.type === 'session.deleted') {
+        endedEarly = true;
+        break;
+      }
+    }
+  } catch (err) {
+    if (!timedOut) throw err;
+    errors.push(`timed out after ${TURN_TIMEOUT_MS / 1000}s`);
+  } finally {
+    clearTimeout(timer);
+    stream.controller.abort();
+  }
+
+  return { replies: replies.filter(Boolean), errors, stopReason, endedEarly };
+}
+
+// A turn must deliver agent.message text and end idle with stop_reason end_turn, without errors.
+function checkTurn(label, result) {
+  const problems = [];
+  if (result.endedEarly) problems.push('session ended before the turn went idle');
+  if (result.errors.length) problems.push(`session.error: ${result.errors.join('; ')}`);
+  if (result.stopReason !== 'end_turn') {
+    problems.push(`terminal idle stop_reason was ${result.stopReason ?? 'missing'}, expected end_turn`);
+  }
+  if (!result.replies.length) problems.push('no agent.message text in the reply');
+  if (problems.length) {
+    console.error(`FAIL ${label}: ${problems.join(' | ')}`);
+    return null;
+  }
+  const reply = result.replies.join('\n');
+  console.log(`PASS ${label}: stop_reason=${result.stopReason}`);
+  console.log(`  reply: ${reply}`);
+  return reply;
+}
+
+// Delete the session, agent and environment created by this run. Each step runs even if an earlier step fails.
+async function cleanup({ sessionId, agentId, environmentId }) {
+  const steps = [
+    ['session', sessionId, () => client.beta.sessions.delete(sessionId)],
+    ['agent', agentId, () => client.beta.agents.archive(agentId)],
+    ['environment', environmentId, () => client.beta.environments.delete(environmentId)],
+  ];
+  for (const [label, id, run] of steps) {
+    if (!id) continue;
+    try {
+      await run();
+    } catch (err) {
+      console.error(`CLEANUP FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
+    }
+  }
+}
+
+async function main() {
+  const created = { sessionId: null, agentId: null, environmentId: null };
+  try {
+    const env = await client.beta.environments.create({
+      name: 'toolnest-camelrun-test',
+      config: { type: 'cloud' },
+    });
+    created.environmentId = env.id;
+    console.log('environment:', env.id);
+
+    const agent = await client.beta.agents.create({
+      name: 'ToolNest Helper',
+      model: MODEL,
+      tools: [{ type: 'agent_toolset_20260401' }],
+    });
+    created.agentId = agent.id;
+    console.log('agent:', agent.id);
+
+    const session = await client.beta.sessions.create({ agent: agent.id, environment_id: env.id });
+    created.sessionId = session.id;
+    console.log('session:', session.id, '| camelRun agent:', session.camelrun_agent_key ?? '(not reported)');
+
+    const first = checkTurn(
+      'turn 1',
+      await runTurn(
+        session.id,
+        `Say hello to ToolNest visitors in one short sentence, and remember the word "${REMEMBER_WORD}" for my next message.`,
+      ),
+    );
+    if (first === null) return 1;
+
+    const followUp = checkTurn(
+      'turn 2 (follow-up in same session)',
+      await runTurn(session.id, 'What word did I ask you to remember? Reply with only that word.'),
+    );
+    if (followUp === null) return 1;
+
+    if (!followUp.toLowerCase().includes(REMEMBER_WORD)) {
+      console.error(`FAIL turn 2: the follow-up reply did not recall "${REMEMBER_WORD}" from the first turn in the same session.`);
+      return 1;
+    }
+
+    console.log('PASS camelRun answered both turns in one session.');
+    return 0;
+  } finally {
+    await cleanup(created);
+  }
+}
+
+try {
+  const code = await main();
+  process.exit(code);
+} catch (err) {
+  const status = err?.status ? ` (HTTP ${err.status})` : '';
+  const requestId = err?.requestID ? ` request_id=${err.requestID}` : '';
+  console.error(`FAIL: ${err?.name ?? 'Error'}${status}: ${err?.message ?? String(err)}${requestId}`);
+  process.exit(1);
+}
