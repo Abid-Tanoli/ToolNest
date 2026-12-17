@@ -1,6 +1,10 @@
-name: camelRun live check
+name: camelRun checks
 
 on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
     inputs:
       model:
@@ -9,9 +13,10 @@ on:
         default: ''
 
 jobs:
-  camelrun-live:
+  camelrun-mock:
+    name: camelRun mock test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +32,25 @@ jobs:
 
       - name: Mock test (no key or credit)
         run: npm run test:camelrun-mock
+
+  camelrun-live:
+    name: camelRun live check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: camelrun-mock
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Live camelRun check
         env:
