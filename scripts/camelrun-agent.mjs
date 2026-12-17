@@ -91,69 +91,79 @@ function checkTurn(label, result) {
 }
 
 // Delete the session, agent and environment created by this run. Each step runs even if an earlier step fails.
+// Returns false if any delete or archive failed.
 async function cleanup({ sessionId, agentId, environmentId }) {
   const steps = [
     ['session', sessionId, () => client.beta.sessions.delete(sessionId)],
     ['agent', agentId, () => client.beta.agents.archive(agentId)],
     ['environment', environmentId, () => client.beta.environments.delete(environmentId)],
   ];
+  let ok = true;
   for (const [label, id, run] of steps) {
     if (!id) continue;
     try {
       await run();
     } catch (err) {
+      ok = false;
       console.error(`CLEANUP FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
     }
   }
+  return ok;
+}
+
+async function runChecks(created) {
+  const env = await client.beta.environments.create({
+    name: 'toolnest-camelrun-test',
+    config: { type: 'cloud' },
+  });
+  created.environmentId = env.id;
+  console.log('environment:', env.id);
+
+  const agent = await client.beta.agents.create({
+    name: 'ToolNest Helper',
+    model: MODEL,
+    tools: [{ type: 'agent_toolset_20260401' }],
+  });
+  created.agentId = agent.id;
+  console.log('agent:', agent.id);
+
+  const session = await client.beta.sessions.create({ agent: agent.id, environment_id: env.id });
+  created.sessionId = session.id;
+  console.log('session:', session.id, '| camelRun agent:', session.camelrun_agent_key ?? '(not reported)');
+
+  const first = checkTurn(
+    'turn 1',
+    await runTurn(
+      session.id,
+      `Say hello to ToolNest visitors in one short sentence, and remember the word "${REMEMBER_WORD}" for my next message.`,
+    ),
+  );
+  if (first === null) return 1;
+
+  const followUp = checkTurn(
+    'turn 2 (follow-up in same session)',
+    await runTurn(session.id, 'What word did I ask you to remember? Reply with only that word.'),
+  );
+  if (followUp === null) return 1;
+
+  if (!followUp.toLowerCase().includes(REMEMBER_WORD)) {
+    console.error(`FAIL turn 2: the follow-up reply did not recall "${REMEMBER_WORD}" from the first turn in the same session.`);
+    return 1;
+  }
+
+  console.log('PASS camelRun answered both turns in one session.');
+  return 0;
 }
 
 async function main() {
   const created = { sessionId: null, agentId: null, environmentId: null };
+  let code;
   try {
-    const env = await client.beta.environments.create({
-      name: 'toolnest-camelrun-test',
-      config: { type: 'cloud' },
-    });
-    created.environmentId = env.id;
-    console.log('environment:', env.id);
-
-    const agent = await client.beta.agents.create({
-      name: 'ToolNest Helper',
-      model: MODEL,
-      tools: [{ type: 'agent_toolset_20260401' }],
-    });
-    created.agentId = agent.id;
-    console.log('agent:', agent.id);
-
-    const session = await client.beta.sessions.create({ agent: agent.id, environment_id: env.id });
-    created.sessionId = session.id;
-    console.log('session:', session.id, '| camelRun agent:', session.camelrun_agent_key ?? '(not reported)');
-
-    const first = checkTurn(
-      'turn 1',
-      await runTurn(
-        session.id,
-        `Say hello to ToolNest visitors in one short sentence, and remember the word "${REMEMBER_WORD}" for my next message.`,
-      ),
-    );
-    if (first === null) return 1;
-
-    const followUp = checkTurn(
-      'turn 2 (follow-up in same session)',
-      await runTurn(session.id, 'What word did I ask you to remember? Reply with only that word.'),
-    );
-    if (followUp === null) return 1;
-
-    if (!followUp.toLowerCase().includes(REMEMBER_WORD)) {
-      console.error(`FAIL turn 2: the follow-up reply did not recall "${REMEMBER_WORD}" from the first turn in the same session.`);
-      return 1;
-    }
-
-    console.log('PASS camelRun answered both turns in one session.');
-    return 0;
+    code = await runChecks(created);
   } finally {
-    await cleanup(created);
+    if (!(await cleanup(created))) code = 1;
   }
+  return code;
 }
 
 try {
