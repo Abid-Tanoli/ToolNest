@@ -4,7 +4,12 @@
 //   MOCK_FAIL_SEND=1                       -> events.send() fails with HTTP 400
 //   MOCK_FAIL_CLEANUP=session,agent,environment (or "all") -> that cleanup step fails with HTTP 400
 
+const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
+const TURN_TIMEOUT_MS =
+  Number.isFinite(parsedTurnTimeout) && parsedTurnTimeout > 0 ? parsedTurnTimeout : 180_000;
+
 const FAIL_SEND = ['1', 'true', 'yes'].includes(String(process.env.MOCK_FAIL_SEND ?? '').toLowerCase());
+const TIMEOUT_MODE = ['1', 'true', 'yes'].includes(String(process.env.MOCK_TIMEOUT ?? '').toLowerCase());
 const FAIL_CLEANUP = new Set(
   String(process.env.MOCK_FAIL_CLEANUP ?? '')
     .split(',')
@@ -24,7 +29,7 @@ const turnTimers = new Set();
 
 globalThis.setTimeout = (fn, ms, ...args) => {
   const id = realSetTimeout(fn, ms, ...args);
-  if (ms === 180_000) {
+  if (ms === TURN_TIMEOUT_MS) {
     turnTimers.add(id);
     log(`TIMEOUT SET ms=${ms}`);
   }
@@ -68,10 +73,23 @@ globalThis.fetch = async (input, init = {}) => {
   }
 
   if (path.endsWith('/events/stream') && method === 'GET') {
-    init.signal?.addEventListener('abort', () => log('STREAM ABORTED'));
+    init.signal?.addEventListener('abort', () => {
+      log('STREAM ABORTED');
+      if (openStream) {
+        const err = new Error('The operation was aborted.');
+        err.name = 'AbortError';
+        try {
+          openStream.controller.error(err);
+        } catch {
+          // ignore: stream may already be closed or errored
+        }
+        openStream = null;
+      }
+    });
     const body = new ReadableStream({
       start(controller) {
         openStream = { controller };
+        controller.enqueue(new TextEncoder().encode(': keep-alive\n\n'));
       },
       cancel() {
         openStream = null;
@@ -83,7 +101,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (path.endsWith('/events') && method === 'POST') {
     if (FAIL_SEND) return errorJson('mock send fail');
     turnCount += 1;
-    pushTurnEvents(turnCount);
+    if (!TIMEOUT_MODE) pushTurnEvents(turnCount);
     return json({ ok: true });
   }
 
