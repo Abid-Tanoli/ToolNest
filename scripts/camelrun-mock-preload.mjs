@@ -1,0 +1,106 @@
+// Local mock for scripts/camelrun-agent.mjs. No network calls, no real API key.
+// Load it with: node --import ./scripts/camelrun-mock-preload.mjs scripts/camelrun-agent.mjs
+// Env switches:
+//   MOCK_FAIL_SEND=1                       -> events.send() fails with HTTP 400
+//   MOCK_FAIL_CLEANUP=session,agent,environment (or "all") -> that cleanup step fails with HTTP 400
+
+const FAIL_SEND = ['1', 'true', 'yes'].includes(String(process.env.MOCK_FAIL_SEND ?? '').toLowerCase());
+const FAIL_CLEANUP = new Set(
+  String(process.env.MOCK_FAIL_CLEANUP ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+);
+if (FAIL_CLEANUP.has('all')) {
+  for (const step of ['session', 'agent', 'environment']) FAIL_CLEANUP.add(step);
+}
+
+const log = (msg) => console.log(`[mock] ${msg}`);
+
+// --- Observe timer clear and stream abort ---
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+const turnTimers = new Set();
+
+globalThis.setTimeout = (fn, ms, ...args) => {
+  const id = realSetTimeout(fn, ms, ...args);
+  if (ms === 180_000) {
+    turnTimers.add(id);
+    log(`TIMEOUT SET ms=${ms}`);
+  }
+  return id;
+};
+globalThis.clearTimeout = (id) => {
+  if (turnTimers.delete(id)) log('TIMEOUT CLEARED');
+  return realClearTimeout(id);
+};
+
+// --- Fake camelRun API ---
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
+const errorJson = (message) =>
+  json({ type: 'error', error: { type: 'invalid_request_error', message } }, 400);
+
+const encoder = new TextEncoder();
+const sse = (type, data) => encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+
+let turnCount = 0;
+let openStream = null; // { controller }
+
+function pushTurnEvents(turn) {
+  if (!openStream) return;
+  const text = turn === 1 ? 'Hello from mock. I will remember toolnest-alpha.' : 'toolnest-alpha';
+  openStream.controller.enqueue(sse('agent.message', { type: 'agent.message', content: [{ type: 'text', text }] }));
+  openStream.controller.enqueue(
+    sse('session.status_idle', { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }),
+  );
+}
+
+globalThis.fetch = async (input, init = {}) => {
+  const url = typeof input === 'string' ? input : input.url;
+  const method = (init.method || 'GET').toUpperCase();
+  const path = new URL(url).pathname;
+
+  if (path.endsWith('/environments') && method === 'POST') return json({ id: 'env_mock' });
+  if (path.endsWith('/agents') && method === 'POST') return json({ id: 'agent_mock' });
+  if (path.endsWith('/sessions') && method === 'POST') {
+    return json({ id: 'sesn_mock', camelrun_agent_key: 'cma_sesn_mock' });
+  }
+
+  if (path.endsWith('/events/stream') && method === 'GET') {
+    init.signal?.addEventListener('abort', () => log('STREAM ABORTED'));
+    const body = new ReadableStream({
+      start(controller) {
+        openStream = { controller };
+      },
+      cancel() {
+        openStream = null;
+      },
+    });
+    return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  }
+
+  if (path.endsWith('/events') && method === 'POST') {
+    if (FAIL_SEND) return errorJson('mock send fail');
+    turnCount += 1;
+    pushTurnEvents(turnCount);
+    return json({ ok: true });
+  }
+
+  if (path.includes('/sessions/') && method === 'DELETE') {
+    log('CLEANUP CALL session');
+    return FAIL_CLEANUP.has('session') ? errorJson('mock cleanup fail session') : json({ id: 'sesn_mock', type: 'session_deleted' });
+  }
+  if (path.includes('/agents/') && path.endsWith('/archive') && method === 'POST') {
+    log('CLEANUP CALL agent');
+    return FAIL_CLEANUP.has('agent') ? errorJson('mock cleanup fail agent') : json({ id: 'agent_mock', type: 'agent_archived' });
+  }
+  if (path.includes('/environments/') && method === 'DELETE') {
+    log('CLEANUP CALL environment');
+    return FAIL_CLEANUP.has('environment')
+      ? errorJson('mock cleanup fail environment')
+      : json({ id: 'env_mock', type: 'environment_deleted' });
+  }
+
+  return errorJson(`unmocked request ${method} ${path}`);
+};
