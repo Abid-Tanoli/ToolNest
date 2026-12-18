@@ -9,6 +9,7 @@
 //   MOCK_WRONG_RECALL=1                   -> turn 2 reply does not contain the remembered word
 //   MOCK_HANG_STREAM_OPEN=1               -> events.stream() never resolves until aborted
 //   MOCK_HANG_CLEANUP=session,agent,environment (or "all") -> that cleanup call hangs until aborted
+//   MOCK_SIGNAL=SIGINT|SIGTERM               -> emit that signal once after events.send()
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -69,7 +70,9 @@ const errorJson = (message) =>
 const encoder = new TextEncoder();
 const sse = (type, data) => encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
 
+const MOCK_SIGNAL = String(process.env.MOCK_SIGNAL ?? '').trim().toUpperCase();
 let turnCount = 0;
+let signalSent = false;
 let openStream = null; // { controller }
 
 function hangCleanup(step, init) {
@@ -164,6 +167,11 @@ globalThis.fetch = async (input, init = {}) => {
   if (path.endsWith('/events') && method === 'POST') {
     if (FAIL_SEND) return errorJson('mock send fail');
     turnCount += 1;
+    if (MOCK_SIGNAL && !signalSent) {
+      signalSent = true;
+      log(`SIGNAL EMIT ${MOCK_SIGNAL}`);
+      setImmediate(() => process.emit(MOCK_SIGNAL));
+    }
     if (!TIMEOUT_MODE) pushTurnEvents(turnCount);
     return json({ ok: true });
   }
