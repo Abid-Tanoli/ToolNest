@@ -15,6 +15,8 @@
 //   MOCK_SIGNAL=SIGINT|SIGTERM               -> emit that signal once after events.send()
 //   MOCK_ECHO_KEY=1                         -> echo the request API key in error messages
 //   MOCK_LEFTOVERS=1                        -> seed labeled leftover test resources and unrelated resources
+//   MOCK_FAIL_CREATE_AGENT=1               -> agents.create() fails with HTTP 400
+//   MOCK_FAIL_CREATE_SESSION=1             -> sessions.create() fails with HTTP 400
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -62,6 +64,12 @@ const FAIL_VERIFY = parseStepSet(process.env.MOCK_FAIL_VERIFY);
 const HANG_VERIFY = parseStepSet(process.env.MOCK_HANG_VERIFY);
 const ECHO_KEY = ['1', 'true', 'yes'].includes(String(process.env.MOCK_ECHO_KEY ?? '').toLowerCase());
 const LEFTOVERS = ['1', 'true', 'yes'].includes(String(process.env.MOCK_LEFTOVERS ?? '').toLowerCase());
+const FAIL_CREATE_AGENT = ['1', 'true', 'yes'].includes(
+  String(process.env.MOCK_FAIL_CREATE_AGENT ?? '').toLowerCase(),
+);
+const FAIL_CREATE_SESSION = ['1', 'true', 'yes'].includes(
+  String(process.env.MOCK_FAIL_CREATE_SESSION ?? '').toLowerCase(),
+);
 const resources = {
   session: new Map([['sesn_mock', { id: 'sesn_mock', metadata: {}, archived_at: null, deleted: false }]]),
   agent: new Map([['agent_mock', { id: 'agent_mock', metadata: {}, archived_at: null, deleted: false }]]),
@@ -203,12 +211,14 @@ globalThis.fetch = async (input, init = {}) => {
     return json({ id: 'env_mock', metadata });
   }
   if (path.endsWith('/agents') && method === 'POST') {
+    if (FAIL_CREATE_AGENT) return errorJson('mock agent create fail');
     const metadata = body.metadata ?? {};
     resources.agent.get('agent_mock').metadata = metadata;
     recordLabel('agent', 'agent_mock', metadata);
     return json({ id: 'agent_mock', metadata });
   }
   if (path.endsWith('/sessions') && method === 'POST') {
+    if (FAIL_CREATE_SESSION) return errorJson('mock session create fail');
     const metadata = body.metadata ?? {};
     resources.session.get('sesn_mock').metadata = metadata;
     recordLabel('session', 'sesn_mock', metadata);
