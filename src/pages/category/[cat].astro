@@ -25,14 +25,14 @@ const jsonLd: Record<string, unknown>[] = [
     '@type': 'CollectionPage',
     name: category.name,
     description: category.description,
-    url: `${SITE.url}/category/${category.id}`,
+    url: `${SITE.url}/category/${category.id}/`,
     mainEntity: {
       '@type': 'ItemList',
       itemListElement: tools.map((tool, index) => ({
         '@type': 'ListItem',
         position: index + 1,
         name: tool.name,
-        url: `${SITE.url}/tools/${tool.slug}`,
+        url: `${SITE.url}/tools/${tool.slug}/`,
       })),
     },
   },
@@ -41,7 +41,7 @@ const jsonLd: Record<string, unknown>[] = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
-      { '@type': 'ListItem', position: 2, name: category.name, item: `${SITE.url}/category/${category.id}` },
+      { '@type': 'ListItem', position: 2, name: category.name, item: `${SITE.url}/category/${category.id}/` },
     ],
   },
 ];
@@ -50,7 +50,7 @@ const jsonLd: Record<string, unknown>[] = [
 <BaseLayout
   title={`${category.name} — Free Online Tools`}
   description={category.description}
-  canonical={`${SITE.url}/category/${category.id}`}
+  canonical={`${SITE.url}/category/${category.id}/`}
   jsonLd={jsonLd}
 >
   <div class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
