@@ -38,6 +38,18 @@ const scenarios = [
     },
   },
   {
+    name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
+    env: { CAMELRUN_API_KEY: '' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('CAMELRUN_API_KEY is not set')) return 'missing-key message was not printed';
+      if (r.out.includes('environment:')) return 'script should not create an environment';
+      if (r.out.includes('CLEANUP CALL')) return 'cleanup should not run';
+      if (r.out.includes('[mock]')) return 'mock network path should not be touched';
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
     name: 'send fail: exit 1, timer cleared, stream aborted, cleanup still called',
     env: { MOCK_FAIL_SEND: '1' },
     expect: (r) => {
