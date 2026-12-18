@@ -7,6 +7,8 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preloadUrl = new URL('./camelrun-mock-preload.mjs', import.meta.url).href;
 const scriptPath = path.join(here, 'camelrun-agent.mjs');
+// Sentinel key: must never show up in stdout or stderr, on success or failure.
+const SENTINEL_KEY = 'cr_test_sentinel_key_must_never_be_printed_9f3a2b';
 
 function runMock(env = {}) {
   const res = spawnSync(process.execPath, ['--import', preloadUrl, scriptPath], {
@@ -39,6 +41,30 @@ const scenarios = [
       }
     },
   },
+  {
+    name: 'sentinel key success: exit 0, sentinel key never appears in output',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY },
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
+  ...[
+    { label: 'send fail', env: { MOCK_FAIL_SEND: '1' }, mustInclude: 'mock send fail', noFinalPass: true },
+    { label: 'cleanup fail (all)', env: { MOCK_FAIL_CLEANUP: 'all' }, mustInclude: 'CLEANUP FAIL environment', noFinalPass: false },
+    { label: 'verify still exists (all)', env: { MOCK_STILL_EXISTS: 'all' }, mustInclude: 'CLEANUP VERIFY FAIL environment', noFinalPass: false },
+    { label: 'timeout', env: { MOCK_TIMEOUT: '1', CAMELRUN_TURN_TIMEOUT_MS: '50' }, mustInclude: 'timed out after', noFinalPass: true },
+  ].map(({ label, env, mustInclude, noFinalPass }) => ({
+    name: `sentinel key failure (${label}): exit non-zero, failure reported, sentinel key never appears in output`,
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, ...env },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes(mustInclude)) return `failure output missing "${mustInclude}"`;
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+      if (noFinalPass && r.out.includes('PASS camelRun answered both turns')) return 'final pass should not appear';
+    },
+  })),
   {
     name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
     env: { CAMELRUN_API_KEY: '' },
