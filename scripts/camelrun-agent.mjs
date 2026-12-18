@@ -3,6 +3,7 @@
 // Error messages are scrubbed before printing so the key cannot leak through API error text.
 // Usage: node scripts/camelrun-agent.mjs (or: node --env-file=.env scripts/camelrun-agent.mjs)
 import Anthropic from '@anthropic-ai/sdk';
+import { redactSecret } from './redact-secret.mjs';
 
 const BASE_URL = 'https://run.camelai.com/anthropic';
 // camelRun passes through any model id with a provider prefix. The free starter credit covers azure/gpt-6-luna;
@@ -24,14 +25,15 @@ const apiKey = process.env.CAMELRUN_API_KEY;
 
 // Replace any copy of the API key in text with a marker, before that text is printed.
 function redact(text) {
-  if (!apiKey) return String(text);
-  return String(text).split(apiKey).join('[REDACTED]');
+  return redactSecret(text, apiKey);
 }
 
 // --cleanup: find and remove leftover test resources. --run-id <id>: only that run. --dry-run: list only.
+// --all: confirm a full sweep that removes every labeled leftover.
 const rawArgs = process.argv.slice(2);
 let cleanupMode = false;
 let dryRun = false;
+let allowAll = false;
 let cleanupRunId = '';
 for (let i = 0; i < rawArgs.length; i += 1) {
   const arg = rawArgs[i];
@@ -39,6 +41,8 @@ for (let i = 0; i < rawArgs.length; i += 1) {
     cleanupMode = true;
   } else if (arg === '--dry-run') {
     dryRun = true;
+  } else if (arg === '--all') {
+    allowAll = true;
   } else if (arg === '--run-id') {
     const value = rawArgs[i + 1];
     if (!value || value.startsWith('--')) {
@@ -55,12 +59,16 @@ for (let i = 0; i < rawArgs.length; i += 1) {
     }
   } else {
     console.error(`Unknown argument: ${redact(arg)}`);
-    console.error('Usage: node scripts/camelrun-agent.mjs [--cleanup [--run-id <id>] [--dry-run]]');
+    console.error('Usage: node scripts/camelrun-agent.mjs [--cleanup [--run-id <id>] [--dry-run] [--all]]');
     process.exit(1);
   }
 }
-if (!cleanupMode && (dryRun || cleanupRunId)) {
-  console.error('--dry-run and --run-id only work with --cleanup.');
+if (!cleanupMode && (dryRun || cleanupRunId || allowAll)) {
+  console.error('--dry-run, --run-id and --all only work with --cleanup.');
+  process.exit(1);
+}
+if (cleanupMode && !cleanupRunId && !dryRun && !allowAll) {
+  console.error('Full cleanup sweep removes all labeled leftovers. Add --all to confirm, or use --run-id <id>.');
   process.exit(1);
 }
 
@@ -222,8 +230,8 @@ function checkTurn(label, result) {
     return null;
   }
   const reply = result.replies.join('\n');
-  console.log(`PASS ${label}: stop_reason=${result.stopReason}`);
-  console.log(`  reply: ${reply}`);
+  console.log(`PASS ${label}: stop_reason=${redact(result.stopReason)}`);
+  console.log(`  reply: ${redact(reply)}`);
   return reply;
 }
 
@@ -263,14 +271,14 @@ async function verifyOne(label, id) {
       console.error(`CLEANUP VERIFY FAIL ${label} ${redact(id)}: ${problem}`);
       return false;
     }
-    console.log(`PASS cleanup verify: ${label} ${id} is gone`);
+    console.log(`PASS cleanup verify: ${label} ${redact(id)} is gone`);
     return true;
   } catch (err) {
     if (err?.status === 404) {
-      console.log(`PASS cleanup verify: ${label} ${id} is gone (HTTP 404)`);
+      console.log(`PASS cleanup verify: ${label} ${redact(id)} is gone (HTTP 404)`);
       return true;
     }
-    console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
+    console.error(`CLEANUP VERIFY FAIL ${label} ${redact(id)}: ${redact(err?.message ?? String(err))}`);
     return false;
   }
 }
@@ -311,7 +319,7 @@ async function cleanup({ sessionId, agentId, environmentId }) {
       );
     } catch (err) {
       ok = false;
-      console.error(`CLEANUP FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
+      console.error(`CLEANUP FAIL ${label} ${redact(id)}: ${redact(err?.message ?? String(err))}`);
     }
   }
   const gone = await verifyGone({ sessionId, agentId, environmentId });
@@ -319,6 +327,7 @@ async function cleanup({ sessionId, agentId, environmentId }) {
 }
 
 // List resources that carry the test label. An optional run id narrows the list to one run.
+// The SDK list iterator follows next_page until all pages are read, so more than 100 items are still found.
 async function listTestResources(kind, runId) {
   const controller = new AbortController();
   const listParams = { include_archived: true, limit: 100 };
@@ -347,7 +356,7 @@ async function listTestResources(kind, runId) {
 
 // Cleanup mode: find leftover test resources by metadata, then delete or archive them and verify they are gone.
 async function cleanupLeftovers() {
-  const scope = cleanupRunId ? `run id ${cleanupRunId}` : 'all run ids';
+  const scope = cleanupRunId ? `run id ${redact(cleanupRunId)}` : 'all run ids';
   console.log(`cleanup mode: ${scope}${dryRun ? ' (dry run)' : ''}`);
   let ok = true;
   const found = { session: [], agent: [], environment: [] };
@@ -362,7 +371,7 @@ async function cleanupLeftovers() {
   const total = found.session.length + found.agent.length + found.environment.length;
   for (const kind of ['session', 'agent', 'environment']) {
     for (const item of found[kind]) {
-      console.log(`FOUND ${kind}: ${item.id} (run ${item.metadata?.[RUN_ID_KEY] ?? 'unknown'})`);
+      console.log(`FOUND ${kind}: ${redact(item.id)} (run ${redact(item.metadata?.[RUN_ID_KEY] ?? 'unknown')})`);
     }
   }
   if (total === 0) {
@@ -377,7 +386,7 @@ async function cleanupLeftovers() {
   for (const kind of ['session', 'agent', 'environment']) {
     for (const item of found[kind]) {
       if (kind === 'agent' && item.archived_at) {
-        console.log(`SKIP archive agent ${item.id}: already archived`);
+        console.log(`SKIP archive agent ${redact(item.id)}: already archived`);
         continue;
       }
       const controller = new AbortController();
@@ -388,13 +397,13 @@ async function cleanupLeftovers() {
           `${kind} cleanup`,
           () => controller.abort(),
         );
-        console.log(`CLEANUP OK ${kind} ${item.id}`);
+        console.log(`CLEANUP OK ${kind} ${redact(item.id)}`);
       } catch (err) {
         if (err?.status === 404) {
-          console.log(`CLEANUP OK ${kind} ${item.id}: already gone (HTTP 404)`);
+          console.log(`CLEANUP OK ${kind} ${redact(item.id)}: already gone (HTTP 404)`);
         } else {
           ok = false;
-          console.error(`CLEANUP FAIL ${kind} ${item.id}: ${redact(err?.message ?? String(err))}`);
+          console.error(`CLEANUP FAIL ${kind} ${redact(item.id)}: ${redact(err?.message ?? String(err))}`);
         }
       }
     }
@@ -411,7 +420,7 @@ async function cleanupLeftovers() {
 }
 
 async function runChecks() {
-  console.log(`run id: ${RUN_ID}`);
+  console.log(`run id: ${redact(RUN_ID)}`);
   const env = await client.beta.environments.create(
     {
       name: `toolnest-camelrun-test-${RUN_ID}`,
@@ -421,7 +430,7 @@ async function runChecks() {
     { signal: abortController.signal },
   );
   created.environmentId = env.id;
-  console.log('environment:', env.id);
+  console.log('environment:', redact(env.id));
   if (interruptedBy) return 1;
 
   const agent = await client.beta.agents.create(
@@ -434,7 +443,7 @@ async function runChecks() {
     { signal: abortController.signal },
   );
   created.agentId = agent.id;
-  console.log('agent:', agent.id);
+  console.log('agent:', redact(agent.id));
   if (interruptedBy) return 1;
 
   const session = await client.beta.sessions.create(
@@ -442,7 +451,7 @@ async function runChecks() {
     { signal: abortController.signal },
   );
   created.sessionId = session.id;
-  console.log('session:', session.id, '| camelRun agent:', session.camelrun_agent_key ?? '(not reported)');
+  console.log('session:', redact(session.id), '| camelRun agent:', redact(session.camelrun_agent_key ?? '(not reported)'));
   if (interruptedBy) return 1;
 
   const first = checkTurn(

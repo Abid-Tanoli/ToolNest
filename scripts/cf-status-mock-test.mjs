@@ -13,14 +13,16 @@ const scriptPath = path.join(here, 'cf-status.mjs');
 const SENTINEL = 'cf_test_sentinel_token_must_never_be_printed_7c4d1e';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-status-mock-'));
+const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-status-empty-'));
 fs.writeFileSync(path.join(tmp, '.cf-token'), `${SENTINEL}\n`);
 
-function runMock(mode) {
+function runMock(mode, extraEnv = {}, cwd = tmp) {
   const res = spawnSync(process.execPath, ['--import', preloadUrl, scriptPath], {
-    cwd: tmp,
+    cwd,
     encoding: 'utf8',
     timeout: 30_000,
-    env: { ...process.env, CF_MOCK_MODE: mode },
+    // Remove real Cloudflare token env vars so the mock cannot read them.
+    env: { ...process.env, CF_MOCK_MODE: mode, ...extraEnv },
   });
   return { status: res.status, out: `${res.stdout ?? ''}\n${res.stderr ?? ''}` };
 }
@@ -30,31 +32,77 @@ const scenarios = [
     name: 'API error echoes token: error list shows [REDACTED] and not the token',
     mode: 'errors',
     mustInclude: 'mock auth fail',
-    expectExitZero: true,
+    expectExitZero: false,
+    needsRedaction: true,
+  },
+  {
+    name: 'API error echoes encoded token: encoded copies are redacted',
+    mode: 'encoded',
+    mustInclude: 'mock auth fail',
+    expectExitZero: false,
+    needsRedaction: true,
   },
   {
     name: 'fetch throw error contains token: error shows [REDACTED] and not the token',
     mode: 'throw',
     mustInclude: 'mock network fail',
     expectExitZero: false,
+    needsRedaction: true,
   },
   {
     name: 'JSON parse error contains token: error shows [REDACTED] and not the token',
     mode: 'badjson',
     mustInclude: 'mock json fail',
     expectExitZero: false,
+    needsRedaction: true,
+  },
+  {
+    name: 'hung fetch times out: non-zero exit, timeout error reported',
+    mode: 'hang',
+    extraEnv: { CF_STATUS_TIMEOUT_MS: '50' },
+    mustInclude: 'timed out',
+    expectExitZero: false,
+    needsRedaction: false,
+  },
+  {
+    name: 'normal success: exit 0 and account and project output printed',
+    mode: 'success',
+    mustInclude: 'ACCOUNT acct_1 | Mock Account',
+    expectExitZero: true,
+    needsRedaction: false,
+    alsoInclude: ['accounts success: true', 'PROJECT mock-site', 'canonical_deployment:'],
+  },
+  {
+    name: 'token echoed in account and project fields: all output is redacted',
+    mode: 'fields',
+    mustInclude: '[REDACTED]',
+    expectExitZero: true,
+    needsRedaction: true,
+  },
+  {
+    name: 'missing .cf-token: exit non-zero with TOKEN_MISSING, no network touched',
+    mode: 'success',
+    cwd: emptyDir,
+    mustInclude: 'TOKEN_MISSING',
+    expectExitZero: false,
+    needsRedaction: false,
   },
 ];
 
 let failed = 0;
 try {
   for (const s of scenarios) {
-    const r = runMock(s.mode);
+    const r = runMock(s.mode, s.extraEnv ?? {}, s.cwd ?? tmp);
     let problem = null;
     if (s.expectExitZero && r.status !== 0) problem = `expected exit 0, got ${r.status}`;
     if (!s.expectExitZero && r.status === 0) problem = 'expected non-zero exit code';
-    if (!problem && !r.out.includes(s.mustInclude)) problem = `failure output missing "${s.mustInclude}"`;
-    if (!problem && !r.out.includes('[REDACTED]')) problem = 'redaction marker was not printed';
+    if (!problem && !r.out.includes(s.mustInclude)) problem = `output missing "${s.mustInclude}"`;
+    for (const text of s.alsoInclude ?? []) {
+      if (!problem && !r.out.includes(text)) problem = `output missing "${text}"`;
+    }
+    if (!problem && s.needsRedaction && !r.out.includes('[REDACTED]')) {
+      problem = 'redaction marker was not printed';
+    }
     if (!problem && r.out.includes(SENTINEL)) problem = 'sentinel token leaked in output';
     if (problem) {
       failed += 1;
@@ -67,6 +115,7 @@ try {
   }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(emptyDir, { recursive: true, force: true });
 }
 
 if (failed) {

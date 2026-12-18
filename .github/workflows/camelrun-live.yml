@@ -1,5 +1,8 @@
 name: camelRun checks
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [master]
@@ -24,16 +27,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Syntax check all scripts
+        run: npm run check:scripts
+
+      - name: Redact helper test
+        run: npm run test:redact-secret
 
       - name: Mock test (no key or credit)
         run: npm run test:camelrun-mock
@@ -52,10 +61,10 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
           cache: 'npm'
@@ -70,3 +79,10 @@ jobs:
           CAMELRUN_ALLOW_PAID_MODEL: ${{ inputs.allow_paid_model }}
           CAMELRUN_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/camelrun-agent.mjs
+
+      - name: Clean up run resources (even on failure)
+        if: always()
+        env:
+          CAMELRUN_API_KEY: ${{ secrets.CAMELRUN_API_KEY }}
+          CAMELRUN_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/camelrun-agent.mjs --cleanup --run-id "$CAMELRUN_RUN_ID"

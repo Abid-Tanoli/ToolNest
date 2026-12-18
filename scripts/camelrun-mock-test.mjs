@@ -74,6 +74,8 @@ const scenarios = [
     { label: 'session.error', env: { MOCK_SESSION_ERROR: '1' }, mustInclude: 'FAIL turn 1' },
     { label: 'agent create fail', env: { MOCK_FAIL_CREATE_AGENT: '1' }, mustInclude: 'FAIL:' },
     { label: 'session create fail', env: { MOCK_FAIL_CREATE_SESSION: '1' }, mustInclude: 'FAIL:' },
+    { label: 'URL-encoded key echo', env: { MOCK_ECHO_ENCODED: 'url', MOCK_FAIL_SEND: '1' }, mustInclude: 'FAIL:' },
+    { label: 'base64 key echo', env: { MOCK_ECHO_ENCODED: 'base64', MOCK_FAIL_CREATE_AGENT: '1' }, mustInclude: 'FAIL:' },
   ].map(({ label, env, mustInclude }) => ({
     name: `echoed key (${label}): API error echoes the key, output shows [REDACTED] and not the key`,
     env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_ECHO_KEY: '1', ...env },
@@ -85,9 +87,88 @@ const scenarios = [
     },
   })),
   {
-    name: 'cleanup mode: removes all labeled leftovers across runs and leaves unrelated resources alone',
+    name: 'cleanup mode: full sweep without --all is refused and changes nothing',
     env: { MOCK_LEFTOVERS: '1' },
     args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('Add --all')) return 'confirmation hint missing';
+      if (r.out.includes('FOUND')) return 'refused sweep should not list resources';
+      if (r.out.includes('CLEANUP CALL')) return 'refused sweep should not delete anything';
+    },
+  },
+  {
+    name: 'cleanup mode: list failure is reported, exit non-zero, nothing deleted',
+    env: { MOCK_LEFTOVERS: '1', MOCK_FAIL_LIST: 'all' },
+    args: ['--cleanup', '--all'],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('LIST FAIL session')) return 'list failure was not reported';
+      if (!r.out.includes('FAIL cleanup sweep')) return 'sweep failure line missing';
+      if (r.out.includes('CLEANUP CALL')) return 'cleanup should not delete when list fails';
+    },
+  },
+  {
+    name: 'cleanup mode: delete HTTP 404 is treated as already gone and verify passes',
+    env: { MOCK_LEFTOVERS: '1', MOCK_DELETE_404: 'all' },
+    args: ['--cleanup', '--all'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP OK ${step}`)) return `missing CLEANUP OK ${step}`;
+        if (!r.out.includes('already gone (HTTP 404)')) return 'delete 404 was not reported';
+        if (!r.out.includes(`PASS cleanup verify: ${step}`)) return `verify ${step} did not pass`;
+      }
+      if (!r.out.includes('PASS cleanup sweep: 6 leftover resource(s)')) return 'final sweep PASS line missing';
+    },
+  },
+  {
+    name: 'cleanup mode: verify HTTP 404 passes for all three resource kinds',
+    env: { MOCK_VERIFY_404: 'all' },
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`PASS cleanup verify: ${step}`)) return `verify ${step} did not pass`;
+        if (!r.out.includes('(HTTP 404)')) return 'verify 404 was not reported';
+      }
+    },
+  },
+  {
+    name: 'cleanup mode: paginated lists are read across all pages',
+    env: { MOCK_LEFTOVERS: '1', MOCK_PAGINATED_LIST: '1' },
+    args: ['--cleanup', '--all'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS cleanup sweep: 6 leftover resource(s)')) return 'not all paginated leftovers were removed';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`LIST page ${step} page=1`)) return `pagination page 2 for ${step} was not read`;
+      }
+    },
+  },
+  {
+    name: 'reply echoing the key: reply output is redacted and the key is not printed',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_ECHO_KEY_IN_REPLY: '1' },
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
+  {
+    name: 'resource field echoing the key: session output is redacted and the key is not printed',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_ECHO_KEY_IN_FIELDS: '1' },
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
+  {
+    name: 'cleanup mode: removes all labeled leftovers across runs and leaves unrelated resources alone',
+    env: { MOCK_LEFTOVERS: '1' },
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status !== 0) return `expected exit 0, got ${r.status}`;
       for (const step of ['session', 'agent', 'environment']) {
@@ -131,7 +212,7 @@ const scenarios = [
   {
     name: 'cleanup mode: no leftovers exits 0 with a clear message',
     env: {},
-    args: ['--cleanup'],
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status !== 0) return `expected exit 0, got ${r.status}`;
       if (!r.out.includes('PASS cleanup sweep: no leftover camelRun test resources found.')) return 'no-leftovers message missing';
@@ -141,7 +222,7 @@ const scenarios = [
   {
     name: 'cleanup mode: skips the paid model guard',
     env: { CAMELRUN_MODEL: 'claude-sonnet-5-5', MOCK_LEFTOVERS: '1' },
-    args: ['--cleanup'],
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status !== 0) return `expected exit 0, got ${r.status}`;
       if (r.out.includes('WARNING: CAMELRUN_MODEL')) return 'cleanup mode should not print the paid model warning';
@@ -151,7 +232,7 @@ const scenarios = [
   {
     name: 'cleanup mode failure: delete failure is reported and exit is non-zero',
     env: { MOCK_LEFTOVERS: '1', MOCK_FAIL_CLEANUP: 'all' },
-    args: ['--cleanup'],
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status === 0) return 'expected non-zero exit code';
       if (!r.out.includes('CLEANUP FAIL session sesn_leftover_a')) return 'cleanup failure was not reported';
@@ -161,7 +242,7 @@ const scenarios = [
   {
     name: 'cleanup mode failure: verify still exists is reported and exit is non-zero',
     env: { MOCK_LEFTOVERS: '1', MOCK_STILL_EXISTS: 'all' },
-    args: ['--cleanup'],
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status === 0) return 'expected non-zero exit code';
       if (!r.out.includes('CLEANUP VERIFY FAIL session sesn_leftover_a')) return 'verify failure was not reported';
@@ -171,7 +252,7 @@ const scenarios = [
   {
     name: 'cleanup mode echoed key: error echoes the key, output shows [REDACTED] and not the key',
     env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_LEFTOVERS: '1', MOCK_ECHO_KEY: '1', MOCK_FAIL_CLEANUP: 'all' },
-    args: ['--cleanup'],
+    args: ['--cleanup', '--all'],
     expect: (r) => {
       if (r.status === 0) return 'expected non-zero exit code';
       if (!r.out.includes('CLEANUP FAIL session sesn_leftover_a')) return 'cleanup failure output missing';

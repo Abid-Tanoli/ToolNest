@@ -17,6 +17,13 @@
 //   MOCK_LEFTOVERS=1                        -> seed labeled leftover test resources and unrelated resources
 //   MOCK_FAIL_CREATE_AGENT=1               -> agents.create() fails with HTTP 400
 //   MOCK_FAIL_CREATE_SESSION=1             -> sessions.create() fails with HTTP 400
+//   MOCK_FAIL_LIST=session,agent,environment (or "all") -> list call fails with HTTP 400
+//   MOCK_DELETE_404=session,agent,environment (or "all") -> delete/archive returns HTTP 404 but marks the resource gone
+//   MOCK_VERIFY_404=session,agent,environment (or "all") -> retrieve returns HTTP 404
+//   MOCK_ECHO_ENCODED=url|base64|both          -> echo an encoded copy of the key in errors
+//   MOCK_ECHO_KEY_IN_REPLY=1               -> put the request key inside the agent reply text
+//   MOCK_ECHO_KEY_IN_FIELDS=1              -> put the request key inside returned camelRun fields
+//   MOCK_PAGINATED_LIST=1                  -> return list results one item per page with next_page cursor
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -70,6 +77,19 @@ const FAIL_CREATE_AGENT = ['1', 'true', 'yes'].includes(
 const FAIL_CREATE_SESSION = ['1', 'true', 'yes'].includes(
   String(process.env.MOCK_FAIL_CREATE_SESSION ?? '').toLowerCase(),
 );
+const FAIL_LIST = parseStepSet(process.env.MOCK_FAIL_LIST);
+const DELETE_404 = parseStepSet(process.env.MOCK_DELETE_404);
+const VERIFY_404 = parseStepSet(process.env.MOCK_VERIFY_404);
+const ECHO_ENCODED = String(process.env.MOCK_ECHO_ENCODED ?? '').trim().toLowerCase();
+const ECHO_KEY_IN_REPLY = ['1', 'true', 'yes'].includes(
+  String(process.env.MOCK_ECHO_KEY_IN_REPLY ?? '').toLowerCase(),
+);
+const ECHO_KEY_IN_FIELDS = ['1', 'true', 'yes'].includes(
+  String(process.env.MOCK_ECHO_KEY_IN_FIELDS ?? '').toLowerCase(),
+);
+const PAGINATED_LIST = ['1', 'true', 'yes'].includes(
+  String(process.env.MOCK_PAGINATED_LIST ?? '').toLowerCase(),
+);
 const resources = {
   session: new Map([['sesn_mock', { id: 'sesn_mock', metadata: {}, archived_at: null, deleted: false }]]),
   agent: new Map([['agent_mock', { id: 'agent_mock', metadata: {}, archived_at: null, deleted: false }]]),
@@ -112,7 +132,16 @@ globalThis.clearTimeout = (id) => {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 let requestKey = '';
-const withEchoedKey = (message) => (ECHO_KEY && requestKey ? `${message} (key=${requestKey})` : message);
+const withEchoedKey = (message) => {
+  if (!requestKey || (!ECHO_KEY && !ECHO_ENCODED)) return message;
+  let shown = requestKey;
+  if (ECHO_ENCODED === 'url') shown = encodeURIComponent(requestKey);
+  else if (ECHO_ENCODED === 'base64') shown = Buffer.from(requestKey, 'utf8').toString('base64');
+  else if (ECHO_ENCODED === 'both') {
+    shown = `${encodeURIComponent(requestKey)} ${Buffer.from(requestKey, 'utf8').toString('base64')}`;
+  }
+  return `${message} (key=${shown})`;
+};
 const errorJson = (message) =>
   json({ type: 'error', error: { type: 'invalid_request_error', message: withEchoedKey(message) } }, 400);
 const notFoundJson = (message) =>
@@ -160,12 +189,13 @@ function pushTurnEvents(turn) {
     );
     return;
   }
-  const text =
+  let text =
     turn === 1
       ? 'Hello from mock. I will remember toolnest-alpha.'
       : WRONG_RECALL
         ? 'something-else'
         : 'toolnest-alpha';
+  if (ECHO_KEY_IN_REPLY && requestKey) text = `${text} key=${requestKey}`;
   openStream.controller.enqueue(sse('agent.message', { type: 'agent.message', content: [{ type: 'text', text }] }));
   if (SESSION_ERROR) {
     openStream.controller.enqueue(
@@ -222,29 +252,42 @@ globalThis.fetch = async (input, init = {}) => {
     const metadata = body.metadata ?? {};
     resources.session.get('sesn_mock').metadata = metadata;
     recordLabel('session', 'sesn_mock', metadata);
-    return json({ id: 'sesn_mock', camelrun_agent_key: 'cma_sesn_mock', metadata });
+    const agentKey =
+      ECHO_KEY_IN_FIELDS && requestKey ? `cma_${requestKey}_sesn` : 'cma_sesn_mock';
+    return json({ id: 'sesn_mock', camelrun_agent_key: agentKey, metadata });
   }
+
+  const listPage = (kind, allData) => {
+    if (FAIL_LIST.has(kind)) return errorJson(`mock list fail ${kind}`);
+    if (!PAGINATED_LIST) return json({ data: allData, next_page: null, prev_page: null });
+    const pageToken = searchParams.get('page');
+    const index = pageToken ? Number(pageToken) : 0;
+    const item = allData[index];
+    const next = index + 1 < allData.length ? String(index + 1) : null;
+    log(`LIST page ${kind} page=${pageToken ?? 'first'}`);
+    return json({ data: item ? [item] : [], next_page: next, prev_page: null });
+  };
 
   if (path.endsWith('/sessions') && method === 'GET') {
     log('LIST sessions');
     const data = [...resources.session.values()]
       .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
       .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
-    return json({ data, next_page: null, prev_page: null });
+    return listPage('session', data);
   }
   if (path.endsWith('/agents') && method === 'GET') {
     log('LIST agents');
     const data = [...resources.agent.values()]
       .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
       .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
-    return json({ data, next_page: null });
+    return listPage('agent', data);
   }
   if (path.endsWith('/environments') && method === 'GET') {
     log('LIST environments');
     const data = [...resources.environment.values()]
       .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
       .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
-    return json({ data, next_page: null });
+    return listPage('environment', data);
   }
 
   if (path.endsWith('/events/stream') && method === 'GET') {
@@ -302,6 +345,7 @@ globalThis.fetch = async (input, init = {}) => {
     log(`VERIFY CALL session ${id}`);
     if (HANG_VERIFY.has('session')) return hangVerify('session', init);
     if (FAIL_VERIFY.has('session')) return serverErrorJson('mock verify fail session');
+    if (VERIFY_404.has('session')) return notFoundJson('mock verify 404 session');
     const r = resources.session.get(id);
     if (!r || r.deleted) return notFoundJson('mock session not found');
     return json({ id, status: 'idle', metadata: r.metadata, archived_at: r.archived_at ?? null });
@@ -312,6 +356,7 @@ globalThis.fetch = async (input, init = {}) => {
     log(`VERIFY CALL agent ${id}`);
     if (HANG_VERIFY.has('agent')) return hangVerify('agent', init);
     if (FAIL_VERIFY.has('agent')) return serverErrorJson('mock verify fail agent');
+    if (VERIFY_404.has('agent')) return notFoundJson('mock verify 404 agent');
     const r = resources.agent.get(id);
     if (!r || r.deleted) return notFoundJson('mock agent not found');
     return json({ id, metadata: r.metadata, archived_at: r.archived_at ?? null });
@@ -322,6 +367,7 @@ globalThis.fetch = async (input, init = {}) => {
     log(`VERIFY CALL environment ${id}`);
     if (HANG_VERIFY.has('environment')) return hangVerify('environment', init);
     if (FAIL_VERIFY.has('environment')) return serverErrorJson('mock verify fail environment');
+    if (VERIFY_404.has('environment')) return notFoundJson('mock verify 404 environment');
     const r = resources.environment.get(id);
     if (!r || r.deleted) return notFoundJson('mock environment not found');
     return json({ id, metadata: r.metadata, archived_at: r.archived_at ?? null });
@@ -335,6 +381,7 @@ globalThis.fetch = async (input, init = {}) => {
     const r = resources.session.get(id);
     if (!r || r.deleted) return notFoundJson('mock session not found');
     if (!STILL_EXISTS.has('session')) r.deleted = true;
+    if (DELETE_404.has('session')) return notFoundJson('mock delete 404 session');
     return json({ id, type: 'session_deleted' });
   }
   const agentArchiveMatch = path.match(/\/agents\/([^/]+)\/archive$/);
@@ -346,6 +393,7 @@ globalThis.fetch = async (input, init = {}) => {
     const r = resources.agent.get(id);
     if (!r || r.deleted) return notFoundJson('mock agent not found');
     if (!STILL_EXISTS.has('agent')) r.archived_at = '2026-01-01T00:00:00Z';
+    if (DELETE_404.has('agent')) return notFoundJson('mock delete 404 agent');
     return json({ id, archived_at: r.archived_at ?? null });
   }
   if (environmentMatch && method === 'DELETE') {
@@ -356,6 +404,7 @@ globalThis.fetch = async (input, init = {}) => {
     const r = resources.environment.get(id);
     if (!r || r.deleted) return notFoundJson('mock environment not found');
     if (!STILL_EXISTS.has('environment')) r.deleted = true;
+    if (DELETE_404.has('environment')) return notFoundJson('mock delete 404 environment');
     return json({ id, type: 'environment_deleted' });
   }
 
