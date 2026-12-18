@@ -101,7 +101,7 @@ const jsonLd = [
       <div id="favorites-grid" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
     </section>
 
-    <section class="mt-12" aria-labelledby="categories-heading">
+    <section class="mt-12" aria-labelledby="categories-heading" style="content-visibility: auto; contain-intrinsic-size: auto 320px;">
       <h2 id="categories-heading" class="text-2xl font-bold tracking-tight">Browse by category</h2>
       <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {
@@ -127,7 +127,7 @@ const jsonLd = [
       </div>
     </section>
 
-    <section id="tools" class="mt-14 scroll-mt-24" aria-labelledby="tools-heading">
+    <section id="tools" class="mt-14 scroll-mt-24" aria-labelledby="tools-heading" style="content-visibility: auto; contain-intrinsic-size: auto 3600px;">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="tools-heading" class="text-2xl font-bold tracking-tight">All tools</h2>
@@ -164,9 +164,9 @@ const jsonLd = [
       </div>
     </section>
 
-    <AdSlot slot="result" />
+    <div style="content-visibility: auto; contain-intrinsic-size: auto 200px;"><AdSlot slot="result" /></div>
 
-    <section class="mt-12 grid gap-4 sm:grid-cols-3" aria-label="Why use ToolNest">
+    <section class="mt-12 grid gap-4 sm:grid-cols-3" aria-label="Why use ToolNest" style="content-visibility: auto; contain-intrinsic-size: auto 240px;">
       {
         [
           { icon: 'lock', title: 'Private by design', text: 'Files are processed on your device. Nothing is uploaded, stored or sold.' },
@@ -184,7 +184,7 @@ const jsonLd = [
       }
     </section>
 
-    <section class="prose-tool mx-auto mt-14 max-w-3xl">
+    <section class="prose-tool mx-auto mt-14 max-w-3xl" style="content-visibility: auto; contain-intrinsic-size: auto 900px;">
       <h2>Free tools without the upload</h2>
       <p>
         Most online tool sites work the same way: you upload a file, wait for a server, then download
