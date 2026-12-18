@@ -52,7 +52,7 @@ Local mock test (no API key, no network, no credit):
 npm run test:camelrun-mock
 ```
 
-It runs the script against `scripts/camelrun-mock-preload.mjs`, a fake camelRun API, and checks these cases: a normal run, `events.send()` failure (turn timer cleared, stream aborted, cleanup still runs), a turn that never goes idle (timeout fires, timer cleared, stream aborted), and cleanup failure for session, agent, environment or all three (non-zero exit code, every cleanup step attempted).
+It runs the script against `scripts/camelrun-mock-preload.mjs`, a fake camelRun API, and checks these cases: a normal run, `events.send()` failure (turn timer cleared, stream aborted, cleanup still runs), a turn that never goes idle (timeout fires, timer cleared, stream aborted), `checkTurn` failures for a `session.error` event, early session termination, a reply with no `agent.message` text, and a follow-up that does not recall the remembered word, plus cleanup failure for session, agent, environment or all three (non-zero exit code, every cleanup step attempted). The `checkTurn` failure modes are triggered with `MOCK_SESSION_ERROR=1`, `MOCK_EARLY_TERMINATION=1`, `MOCK_NO_REPLY=1` and `MOCK_WRONG_RECALL=1`.
 
 The turn timeout is configurable with `CAMELRUN_TURN_TIMEOUT_MS` (default `180000`). The mock uses a short value to test the timeout path without waiting.
 

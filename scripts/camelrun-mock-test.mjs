@@ -67,6 +67,56 @@ const scenarios = [
       if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
     },
   },
+  {
+    name: 'session.error: exit non-zero, turn 1 fails with session.error',
+    env: { MOCK_SESSION_ERROR: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('FAIL turn 1')) return 'turn 1 should fail';
+      if (!r.out.includes('session.error')) return 'session.error should be reported';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
+    name: 'early termination: exit non-zero, turn 1 fails with session ended before idle',
+    env: { MOCK_EARLY_TERMINATION: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('FAIL turn 1')) return 'turn 1 should fail';
+      if (!r.out.includes('session ended before the turn went idle')) return 'early termination not reported';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
+    name: 'no reply: exit non-zero, turn 1 fails with no agent.message text',
+    env: { MOCK_NO_REPLY: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('FAIL turn 1')) return 'turn 1 should fail';
+      if (!r.out.includes('no agent.message text in the reply')) return 'no reply not reported';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
+    name: 'wrong recall: exit non-zero, turns pass but recall check fails',
+    env: { MOCK_WRONG_RECALL: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('PASS turn 1')) return 'turn 1 should pass';
+      if (!r.out.includes('PASS turn 2')) return 'turn 2 should pass';
+      if (!r.out.includes('did not recall')) return 'recall failure not reported';
+      if (r.out.includes('PASS camelRun answered both turns')) return 'final pass should not appear';
+    },
+  },
   ...['session', 'agent', 'environment'].flatMap((step) => [
     {
       name: `cleanup fail (${step}): exit non-zero, both turns pass`,
