@@ -9,6 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "check:scripts": "node scripts/check-syntax.mjs",
+    "test:redact-secret": "node scripts/redact-secret-test.mjs",
     "test:camelrun-mock": "node scripts/camelrun-mock-test.mjs",
     "test:cf-status-mock": "node scripts/cf-status-mock-test.mjs",
     "astro": "astro"

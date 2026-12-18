@@ -1,0 +1,32 @@
+name: camelRun cleanup sweep
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup-dry-run:
+    name: camelRun cleanup dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cleanup dry run (list leftovers, change nothing)
+        env:
+          CAMELRUN_API_KEY: ${{ secrets.CAMELRUN_API_KEY }}
+        run: node scripts/camelrun-agent.mjs --cleanup --dry-run

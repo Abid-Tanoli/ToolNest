@@ -50,11 +50,11 @@ Each normal run gets a run id (`CAMELRUN_RUN_ID`, or a generated `local-...` id)
 
 ```bash
 node scripts/camelrun-agent.mjs --cleanup --dry-run          # list leftovers, change nothing
-node scripts/camelrun-agent.mjs --cleanup                    # remove all labeled leftovers
+node scripts/camelrun-agent.mjs --cleanup --all              # remove all labeled leftovers
 node scripts/camelrun-agent.mjs --cleanup --run-id <id>      # remove only one run
 ```
 
-Cleanup mode lists all three resource types with `include_archived`, keeps only resources with the test label (and the run id, if given), then deletes sessions and environments, archives agents, and verifies each resource is gone. Unrelated resources are not touched. Cleanup mode does not need a model and skips the paid-model guard. It exits 0 when all leftovers are gone, or 1 if a list, delete or verify step fails.
+Cleanup mode lists all three resource types with `include_archived`, follows `next_page` until all pages are read, keeps only resources with the test label (and the run id, if given), then deletes sessions and environments, archives agents, and verifies each resource is gone. Unrelated resources are not touched. A full sweep with no `--run-id` needs `--all`; without it the script refuses and changes nothing. Cleanup mode does not need a model and skips the paid-model guard. It exits 0 when all leftovers are gone, or 1 if a list, delete or verify step fails.
 
 Local mock test (no API key, no network, no credit):
 
@@ -66,7 +66,11 @@ It runs the script against `scripts/camelrun-mock-preload.mjs`, a fake camelRun 
 
 The turn timeout is configurable with `CAMELRUN_TURN_TIMEOUT_MS` (default `180000`). The cleanup timeout per step is configurable with `CAMELRUN_CLEANUP_TIMEOUT_MS` (default `30000`). The mock uses short values to test the timeout paths without waiting.
 
-CI: `.github/workflows/camelrun-live.yml` runs `npm run test:camelrun-mock` on every push and pull request to `master` (no key or credit). The live check stays manual: trigger the workflow with `workflow_dispatch` and it runs the live script using the `CAMELRUN_API_KEY` GitHub secret, after the mock test passes. A `workflow_dispatch` run accepts an optional `model` and an `allow_paid_model` opt-in. The live job has a concurrency group so two live runs do not overlap.
+More mock switches: `MOCK_FAIL_LIST=session,agent,environment` fails list calls, `MOCK_DELETE_404` and `MOCK_VERIFY_404` return HTTP 404, and `MOCK_PAGINATED_LIST=1` splits lists into one item per page. `MOCK_ECHO_ENCODED=url|base64|both` echoes an encoded key copy, `MOCK_ECHO_KEY_IN_REPLY=1` puts the key in the reply text, and `MOCK_ECHO_KEY_IN_FIELDS=1` puts it in a returned API field. All printed output, including resource ids, run ids, replies and encoded key copies, is scrubbed. The shared helper is `scripts/redact-secret.mjs`, tested with `npm run test:redact-secret`.
+
+`scripts/cf-status.mjs` reads a Cloudflare token from `.cf-token` (ignored by Git) and lists Pages projects. It has a request timeout (`CF_STATUS_TIMEOUT_MS`, default `30000`), exits non-zero on API or JSON errors, and scrubs the token from every output line. Its mock test is `npm run test:cf-status-mock` (no token or network).
+
+CI: `.github/workflows/camelrun-live.yml` runs `npm run check:scripts`, `npm run test:redact-secret`, `npm run test:camelrun-mock` and `npm run test:cf-status-mock` on every push and pull request to `master` (no key or credit). The live check stays manual: trigger the workflow with `workflow_dispatch` and it runs the live script using the `CAMELRUN_API_KEY` GitHub secret, after the mock tests pass. A `workflow_dispatch` run accepts an optional `model` and an `allow_paid_model` opt-in. The live job has a concurrency group so two live runs do not overlap, and an `if: always()` cleanup step removes resources for its run id even if the job fails or is cancelled. Workflows use read-only `contents` permissions and pinned action commit SHAs. `.github/workflows/camelrun-cleanup.yml` runs `--cleanup --dry-run` every Monday and on manual dispatch.
 
 ## Project structure
 
