@@ -72,6 +72,8 @@ const scenarios = [
     { label: 'cleanup fail (all)', env: { MOCK_FAIL_CLEANUP: 'all' }, mustInclude: 'CLEANUP FAIL session' },
     { label: 'verify fail (all)', env: { MOCK_FAIL_VERIFY: 'all' }, mustInclude: 'CLEANUP VERIFY FAIL session' },
     { label: 'session.error', env: { MOCK_SESSION_ERROR: '1' }, mustInclude: 'FAIL turn 1' },
+    { label: 'agent create fail', env: { MOCK_FAIL_CREATE_AGENT: '1' }, mustInclude: 'FAIL:' },
+    { label: 'session create fail', env: { MOCK_FAIL_CREATE_SESSION: '1' }, mustInclude: 'FAIL:' },
   ].map(({ label, env, mustInclude }) => ({
     name: `echoed key (${label}): API error echoes the key, output shows [REDACTED] and not the key`,
     env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_ECHO_KEY: '1', ...env },
