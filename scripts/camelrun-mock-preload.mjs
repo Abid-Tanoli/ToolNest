@@ -3,6 +3,10 @@
 // Env switches:
 //   MOCK_FAIL_SEND=1                       -> events.send() fails with HTTP 400
 //   MOCK_FAIL_CLEANUP=session,agent,environment (or "all") -> that cleanup step fails with HTTP 400
+//   MOCK_SESSION_ERROR=1                   -> push a session.error event (turn fails checkTurn)
+//   MOCK_EARLY_TERMINATION=1              -> push session.status_terminated instead of idle
+//   MOCK_NO_REPLY=1                       -> push no agent.message text
+//   MOCK_WRONG_RECALL=1                   -> turn 2 reply does not contain the remembered word
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -10,6 +14,10 @@ const TURN_TIMEOUT_MS =
 
 const FAIL_SEND = ['1', 'true', 'yes'].includes(String(process.env.MOCK_FAIL_SEND ?? '').toLowerCase());
 const TIMEOUT_MODE = ['1', 'true', 'yes'].includes(String(process.env.MOCK_TIMEOUT ?? '').toLowerCase());
+const SESSION_ERROR = ['1', 'true', 'yes'].includes(String(process.env.MOCK_SESSION_ERROR ?? '').toLowerCase());
+const EARLY_TERMINATION = ['1', 'true', 'yes'].includes(String(process.env.MOCK_EARLY_TERMINATION ?? '').toLowerCase());
+const NO_REPLY = ['1', 'true', 'yes'].includes(String(process.env.MOCK_NO_REPLY ?? '').toLowerCase());
+const WRONG_RECALL = ['1', 'true', 'yes'].includes(String(process.env.MOCK_WRONG_RECALL ?? '').toLowerCase());
 const FAIL_CLEANUP = new Set(
   String(process.env.MOCK_FAIL_CLEANUP ?? '')
     .split(',')
@@ -54,11 +62,31 @@ let openStream = null; // { controller }
 
 function pushTurnEvents(turn) {
   if (!openStream) return;
-  const text = turn === 1 ? 'Hello from mock. I will remember toolnest-alpha.' : 'toolnest-alpha';
+  if (NO_REPLY) {
+    openStream.controller.enqueue(
+      sse('session.status_idle', { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }),
+    );
+    return;
+  }
+  const text =
+    turn === 1
+      ? 'Hello from mock. I will remember toolnest-alpha.'
+      : WRONG_RECALL
+        ? 'something-else'
+        : 'toolnest-alpha';
   openStream.controller.enqueue(sse('agent.message', { type: 'agent.message', content: [{ type: 'text', text }] }));
-  openStream.controller.enqueue(
-    sse('session.status_idle', { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }),
-  );
+  if (SESSION_ERROR) {
+    openStream.controller.enqueue(
+      sse('session.error', { type: 'session.error', error: { type: 'mock_error', message: 'mock session error' } }),
+    );
+  }
+  if (EARLY_TERMINATION) {
+    openStream.controller.enqueue(sse('session.status_terminated', { type: 'session.status_terminated' }));
+  } else {
+    openStream.controller.enqueue(
+      sse('session.status_idle', { type: 'session.status_idle', stop_reason: { type: 'end_turn' } }),
+    );
+  }
 }
 
 globalThis.fetch = async (input, init = {}) => {
