@@ -174,8 +174,66 @@ function checkTurn(label, result) {
   return reply;
 }
 
+// After cleanup, check that each resource is really gone. Deleted sessions and environments must return
+// HTTP 404 on retrieve, and the archived agent must report archived_at. Returns false if any check fails.
+async function verifyGone({ sessionId, agentId, environmentId }) {
+  const checks = [
+    [
+      'session',
+      sessionId,
+      async (signal) => {
+        await client.beta.sessions.retrieve(sessionId, {}, { signal });
+        return 'session still exists';
+      },
+    ],
+    [
+      'agent',
+      agentId,
+      async (signal) => {
+        const agent = await client.beta.agents.retrieve(agentId, {}, { signal });
+        return agent.archived_at ? null : 'agent is not archived';
+      },
+    ],
+    [
+      'environment',
+      environmentId,
+      async (signal) => {
+        await client.beta.environments.retrieve(environmentId, {}, { signal });
+        return 'environment still exists';
+      },
+    ],
+  ];
+  let ok = true;
+  for (const [label, id, check] of checks) {
+    if (!id) continue;
+    const controller = new AbortController();
+    try {
+      const problem = await runWithTimeout(
+        check(controller.signal),
+        CLEANUP_TIMEOUT_MS,
+        `${label} verify`,
+        () => controller.abort(),
+      );
+      if (problem) {
+        ok = false;
+        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${problem}`);
+      } else {
+        console.log(`PASS cleanup verify: ${label} ${id} is gone`);
+      }
+    } catch (err) {
+      if (err?.status === 404) {
+        console.log(`PASS cleanup verify: ${label} ${id} is gone (HTTP 404)`);
+      } else {
+        ok = false;
+        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
+      }
+    }
+  }
+  return ok;
+}
+
 // Delete the session, agent and environment created by this run. Each step runs even if an earlier step fails.
-// Returns false if any delete or archive failed.
+// After the delete steps, verify that each resource is really gone. Returns false if any delete or check failed.
 async function cleanup({ sessionId, agentId, environmentId }) {
   const steps = [
     ['session', sessionId, (signal) => client.beta.sessions.delete(sessionId, {}, { signal })],
@@ -198,7 +256,8 @@ async function cleanup({ sessionId, agentId, environmentId }) {
       console.error(`CLEANUP FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
     }
   }
-  return ok;
+  const gone = await verifyGone({ sessionId, agentId, environmentId });
+  return ok && gone;
 }
 
 async function runChecks() {

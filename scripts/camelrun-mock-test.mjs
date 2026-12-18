@@ -25,7 +25,7 @@ function runMock(env = {}) {
 
 const scenarios = [
   {
-    name: 'normal run: exit 0, both turns pass, all cleanup steps called',
+    name: 'normal run: exit 0, both turns pass, all cleanup steps called, all resources verified gone',
     env: {},
     expect: (r) => {
       if (r.status !== 0) return `expected exit 0, got ${r.status}`;
@@ -34,6 +34,8 @@ const scenarios = [
       if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
       for (const step of ['session', 'agent', 'environment']) {
         if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+        if (!r.out.includes(`VERIFY CALL ${step}`)) return `verify ${step} was not called`;
+        if (!r.out.includes(`PASS cleanup verify: ${step}`)) return `verify ${step} did not pass`;
       }
     },
   },
@@ -226,6 +228,81 @@ const scenarios = [
       if (r.status === 0) return 'expected non-zero exit code';
       for (const s of ['session', 'agent', 'environment']) {
         if (!r.out.includes(`CLEANUP FAIL ${s}`)) return `missing CLEANUP FAIL ${s} line`;
+      }
+    },
+  },
+  ...['session', 'agent', 'environment'].flatMap((step) => [
+    {
+      name: `verify still exists (${step}): exit non-zero, follow-up reports the resource is still there`,
+      env: { MOCK_STILL_EXISTS: step },
+      expect: (r) => {
+        if (r.status === 0) return 'expected non-zero exit code';
+        if (!r.out.includes('PASS turn 1') || !r.out.includes('PASS turn 2')) return 'turns should still pass';
+        if (!r.out.includes(`CLEANUP VERIFY FAIL ${step}`)) return `missing CLEANUP VERIFY FAIL ${step}`;
+        if (!r.out.includes('still exists') && !r.out.includes('not archived')) return 'still-present reason missing';
+        for (const s of ['session', 'agent', 'environment']) {
+          if (!r.out.includes(`VERIFY CALL ${s}`)) return `verify ${s} was not called`;
+        }
+        for (const s of ['session', 'agent', 'environment']) {
+          if (s !== step && !r.out.includes(`PASS cleanup verify: ${s}`)) return `verify ${s} should still pass`;
+        }
+      },
+    },
+  ]),
+  {
+    name: 'verify still exists (all): exit non-zero, all three checks fail',
+    env: { MOCK_STILL_EXISTS: 'all' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      for (const s of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP VERIFY FAIL ${s}`)) return `missing CLEANUP VERIFY FAIL ${s}`;
+        if (r.out.includes(`PASS cleanup verify: ${s}`)) return `verify ${s} should not pass`;
+      }
+    },
+  },
+  ...['session', 'agent', 'environment'].flatMap((step) => [
+    {
+      name: `verify error (${step}): exit non-zero, check error reported, other checks still run`,
+      env: { MOCK_FAIL_VERIFY: step },
+      expect: (r) => {
+        if (r.status === 0) return 'expected non-zero exit code';
+        if (!r.out.includes(`CLEANUP VERIFY FAIL ${step}`)) return `missing CLEANUP VERIFY FAIL ${step}`;
+        if (!r.out.includes(`mock verify fail ${step}`)) return 'verify error message missing';
+        for (const s of ['session', 'agent', 'environment']) {
+          if (!r.out.includes(`VERIFY CALL ${s}`)) return `verify ${s} was not called`;
+        }
+        for (const s of ['session', 'agent', 'environment']) {
+          if (s !== step && !r.out.includes(`PASS cleanup verify: ${s}`)) return `verify ${s} should still pass`;
+        }
+      },
+    },
+  ]),
+  ...['session', 'agent', 'environment'].flatMap((step) => [
+    {
+      name: `verify hang (${step}): exit non-zero, check times out and aborts, other checks still run`,
+      env: { MOCK_HANG_VERIFY: step, CAMELRUN_CLEANUP_TIMEOUT_MS: '50' },
+      expect: (r) => {
+        if (r.status === 0) return 'expected non-zero exit code';
+        if (!r.out.includes(`VERIFY HUNG ${step}`)) return `verify ${step} did not hang in mock`;
+        if (!r.out.includes(`CLEANUP VERIFY FAIL ${step}`)) return `missing CLEANUP VERIFY FAIL ${step}`;
+        if (!r.out.includes('timed out')) return 'verify timeout was not reported';
+        if (!r.out.includes(`VERIFY ABORTED ${step}`)) return `hung verify ${step} was not aborted`;
+        for (const s of ['session', 'agent', 'environment']) {
+          if (!r.out.includes(`VERIFY CALL ${s}`)) return `verify ${s} was not called`;
+        }
+        for (const s of ['session', 'agent', 'environment']) {
+          if (s !== step && !r.out.includes(`PASS cleanup verify: ${s}`)) return `verify ${s} should still pass`;
+        }
+      },
+    },
+  ]),
+  {
+    name: 'verify hang (all): exit non-zero, all three checks time out',
+    env: { MOCK_HANG_VERIFY: 'all', CAMELRUN_CLEANUP_TIMEOUT_MS: '50' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      for (const s of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP VERIFY FAIL ${s}`)) return `missing CLEANUP VERIFY FAIL ${s}`;
       }
     },
   },
