@@ -38,6 +38,9 @@ jobs:
       - name: Mock test (no key or credit)
         run: npm run test:camelrun-mock
 
+      - name: cf-status mock test (no token or network)
+        run: npm run test:cf-status-mock
+
   camelrun-live:
     name: camelRun live check
     if: github.event_name == 'workflow_dispatch'
