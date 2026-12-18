@@ -20,6 +20,14 @@ const TEST_LABEL_KEY = 'toolnest_test';
 const TEST_LABEL_VALUE = 'camelrun-agent';
 const RUN_ID_KEY = 'toolnest_run_id';
 
+const apiKey = process.env.CAMELRUN_API_KEY;
+
+// Replace any copy of the API key in text with a marker, before that text is printed.
+function redact(text) {
+  if (!apiKey) return String(text);
+  return String(text).split(apiKey).join('[REDACTED]');
+}
+
 // --cleanup: find and remove leftover test resources. --run-id <id>: only that run. --dry-run: list only.
 const rawArgs = process.argv.slice(2);
 let cleanupMode = false;
@@ -46,7 +54,7 @@ for (let i = 0; i < rawArgs.length; i += 1) {
       process.exit(1);
     }
   } else {
-    console.error(`Unknown argument: ${arg}`);
+    console.error(`Unknown argument: ${redact(arg)}`);
     console.error('Usage: node scripts/camelrun-agent.mjs [--cleanup [--run-id <id>] [--dry-run]]');
     process.exit(1);
   }
@@ -60,7 +68,6 @@ if (!cleanupMode && (dryRun || cleanupRunId)) {
 const RUN_ID = process.env.CAMELRUN_RUN_ID?.trim() || `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const runMetadata = { [TEST_LABEL_KEY]: TEST_LABEL_VALUE, [RUN_ID_KEY]: RUN_ID };
 
-const apiKey = process.env.CAMELRUN_API_KEY;
 if (!apiKey) {
   console.error('CAMELRUN_API_KEY is not set. Set your camelRun tenant key (cr_live_...) in the environment.');
   process.exit(1);
@@ -69,7 +76,7 @@ if (!apiKey) {
 // Only the default model is covered by the free starter credit. Require an explicit opt-in for any other model.
 if (!cleanupMode && MODEL !== FREE_MODEL) {
   console.error(
-    `WARNING: CAMELRUN_MODEL="${MODEL}" is not the free default "${FREE_MODEL}" and may use paid credits.`,
+    `WARNING: CAMELRUN_MODEL="${redact(MODEL)}" is not the free default "${FREE_MODEL}" and may use paid credits.`,
   );
   const allowPaid = ['1', 'true', 'yes'].includes(
     String(process.env.CAMELRUN_ALLOW_PAID_MODEL ?? '').trim().toLowerCase(),
@@ -78,11 +85,6 @@ if (!cleanupMode && MODEL !== FREE_MODEL) {
     console.error('Set CAMELRUN_ALLOW_PAID_MODEL=1 to allow this model.');
     process.exit(1);
   }
-}
-
-// Replace any copy of the API key in text with a marker, before that text is printed.
-function redact(text) {
-  return String(text).split(apiKey).join('[REDACTED]');
 }
 
 const client = new Anthropic({ baseURL: BASE_URL, apiKey });
@@ -258,7 +260,7 @@ async function verifyOne(label, id) {
       () => controller.abort(),
     );
     if (problem) {
-      console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${problem}`);
+      console.error(`CLEANUP VERIFY FAIL ${label} ${redact(id)}: ${problem}`);
       return false;
     }
     console.log(`PASS cleanup verify: ${label} ${id} is gone`);
