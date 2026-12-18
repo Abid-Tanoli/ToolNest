@@ -3,20 +3,21 @@ import { el, showError, hideError } from './dom';
 const root = document.querySelector<HTMLElement>('[data-tool="qr-code-generator"]');
 
 if (root) {
+  const container = root;
   type QRModule = typeof import('qrcode');
   let qrModule: QRModule | null = null;
 
-  const canvas = el<HTMLCanvasElement>('#qr-canvas', root);
-  const emptyState = el<HTMLElement>('#qr-empty', root);
-  const errorBox = el<HTMLElement>('#qr-error', root);
-  const textInput = el<HTMLTextAreaElement>('#qr-text', root);
-  const textField = el<HTMLElement>('#qr-text-field', root);
-  const wifiPanel = el<HTMLElement>('#qr-wifi-fields', root);
-  const sizeSelect = el<HTMLSelectElement>('#qr-size', root);
-  const darkColor = el<HTMLInputElement>('#qr-dark', root);
-  const lightColor = el<HTMLInputElement>('#qr-light', root);
-  const downloadPng = el<HTMLButtonElement>('#qr-download-png', root);
-  const downloadSvg = el<HTMLButtonElement>('#qr-download-svg', root);
+  const canvas = el<HTMLCanvasElement>('#qr-canvas', container);
+  const emptyState = el<HTMLElement>('#qr-empty', container);
+  const errorBox = el<HTMLElement>('#qr-error', container);
+  const textInput = el<HTMLTextAreaElement>('#qr-text', container);
+  const textField = el<HTMLElement>('#qr-text-field', container);
+  const wifiPanel = el<HTMLElement>('#qr-wifi-fields', container);
+  const sizeSelect = el<HTMLSelectElement>('#qr-size', container);
+  const darkColor = el<HTMLInputElement>('#qr-dark', container);
+  const lightColor = el<HTMLInputElement>('#qr-light', container);
+  const downloadPng = el<HTMLButtonElement>('#qr-download-png', container);
+  const downloadSvg = el<HTMLButtonElement>('#qr-download-svg', container);
 
   let mode: 'text' | 'wifi' = 'text';
   let currentPayload = '';
@@ -31,10 +32,10 @@ if (root) {
   }
 
   function buildWifiPayload(): string {
-    const ssid = el<HTMLInputElement>('#qr-ssid', root).value.trim();
-    const password = el<HTMLInputElement>('#qr-wifi-password', root).value;
-    const security = el<HTMLSelectElement>('#qr-security', root).value;
-    const hidden = el<HTMLInputElement>('#qr-hidden', root).checked;
+    const ssid = el<HTMLInputElement>('#qr-ssid', container).value.trim();
+    const password = el<HTMLInputElement>('#qr-wifi-password', container).value;
+    const security = el<HTMLSelectElement>('#qr-security', container).value;
+    const hidden = el<HTMLInputElement>('#qr-hidden', container).checked;
     if (!ssid) return '';
     const parts = [`WIFI:T:${security}`, `S:${escapeWifi(ssid)}`];
     if (security !== 'nopass') parts.push(`P:${escapeWifi(password)}`);
@@ -81,7 +82,7 @@ if (root) {
 
   function setMode(next: 'text' | 'wifi') {
     mode = next;
-    root.querySelectorAll<HTMLButtonElement>('[data-qr-mode]').forEach((button) => {
+    container.querySelectorAll<HTMLButtonElement>('[data-qr-mode]').forEach((button) => {
       const active = button.dataset.qrMode === next;
       button.setAttribute('aria-selected', String(active));
       button.classList.toggle('bg-brand-600', active);
@@ -94,7 +95,7 @@ if (root) {
     render();
   }
 
-  root.querySelectorAll<HTMLButtonElement>('[data-qr-mode]').forEach((button) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-qr-mode]').forEach((button) => {
     button.addEventListener('click', () => setMode(button.dataset.qrMode === 'wifi' ? 'wifi' : 'text'));
   });
 
@@ -104,7 +105,7 @@ if (root) {
     timer = window.setTimeout(render, 350);
   };
 
-  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('.qr-input').forEach((input) => {
+  container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('.qr-input').forEach((input) => {
     input.addEventListener('input', scheduleRender);
     input.addEventListener('change', scheduleRender);
   });

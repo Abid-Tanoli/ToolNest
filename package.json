@@ -28,7 +28,12 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.17.0",
+    "@astrojs/check": "^0.9.12",
     "@types/qrcode": "^1.5.5",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "@astrojs/astro2tsx": "0.1.5"
   }
 }
