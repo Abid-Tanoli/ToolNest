@@ -9,7 +9,7 @@ import Icon from '../Icon.astro';
     </span>
     <p class="text-base font-semibold text-slate-900 dark:text-white">Drop PDF files here or click to browse</p>
     <p class="text-sm text-slate-500 dark:text-slate-400">Add two or more PDFs · 50 MB each · drag to reorder</p>
-    <input id="mp-file" type="file" accept="application/pdf,.pdf" multiple class="sr-only" />
+    <input id="mp-file" type="file" accept="application/pdf,.pdf" multiple class="sr-only" aria-label="Choose PDF files to merge" />
   </div>
 
   <p id="mp-error" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200" role="alert"></p>
