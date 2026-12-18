@@ -14,6 +14,7 @@
 //   MOCK_HANG_VERIFY=session,agent,environment (or "all") -> the follow-up retrieve hangs until aborted
 //   MOCK_SIGNAL=SIGINT|SIGTERM               -> emit that signal once after events.send()
 //   MOCK_ECHO_KEY=1                         -> echo the request API key in error messages
+//   MOCK_LEFTOVERS=1                        -> seed labeled leftover test resources and unrelated resources
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -60,8 +61,24 @@ const STILL_EXISTS = parseStepSet(process.env.MOCK_STILL_EXISTS);
 const FAIL_VERIFY = parseStepSet(process.env.MOCK_FAIL_VERIFY);
 const HANG_VERIFY = parseStepSet(process.env.MOCK_HANG_VERIFY);
 const ECHO_KEY = ['1', 'true', 'yes'].includes(String(process.env.MOCK_ECHO_KEY ?? '').toLowerCase());
-const deleted = new Set();
-const archived = new Set();
+const LEFTOVERS = ['1', 'true', 'yes'].includes(String(process.env.MOCK_LEFTOVERS ?? '').toLowerCase());
+const resources = {
+  session: new Map([['sesn_mock', { id: 'sesn_mock', metadata: {}, archived_at: null, deleted: false }]]),
+  agent: new Map([['agent_mock', { id: 'agent_mock', metadata: {}, archived_at: null, deleted: false }]]),
+  environment: new Map([['env_mock', { id: 'env_mock', metadata: {}, archived_at: null, deleted: false }]]),
+};
+if (LEFTOVERS) {
+  const leftover = (id, metadata = {}) => ({ id, metadata, archived_at: null, deleted: false });
+  for (const [suffix, runId] of [['a', 'run_old_a'], ['b', 'run_old_b']]) {
+    const metadata = { toolnest_test: 'camelrun-agent', toolnest_run_id: runId };
+    resources.session.set(`sesn_leftover_${suffix}`, leftover(`sesn_leftover_${suffix}`, metadata));
+    resources.agent.set(`agent_leftover_${suffix}`, leftover(`agent_leftover_${suffix}`, metadata));
+    resources.environment.set(`env_leftover_${suffix}`, leftover(`env_leftover_${suffix}`, metadata));
+  }
+  resources.session.set('sesn_unrelated', leftover('sesn_unrelated'));
+  resources.agent.set('agent_unrelated', leftover('agent_unrelated', { toolnest_test: 'other-tool' }));
+  resources.environment.set('env_unrelated', leftover('env_unrelated'));
+}
 
 const log = (msg) => console.log(`[mock] ${msg}`);
 
@@ -165,11 +182,59 @@ globalThis.fetch = async (input, init = {}) => {
   const path = new URL(url).pathname;
   const headers = new Headers(init.headers);
   requestKey = headers.get('x-api-key') || (headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  let body = {};
+  try {
+    if (typeof init.body === 'string' && init.body) body = JSON.parse(init.body);
+  } catch {
+    body = {};
+  }
+  const searchParams = new URL(url).searchParams;
+  const includeArchived = searchParams.get('include_archived') === 'true';
+  const recordLabel = (kind, id, metadata) => {
+    if (metadata?.toolnest_test === 'camelrun-agent' && metadata?.toolnest_run_id) {
+      log(`LABEL ${kind} ${id} run=${metadata.toolnest_run_id}`);
+    }
+  };
 
-  if (path.endsWith('/environments') && method === 'POST') return json({ id: 'env_mock' });
-  if (path.endsWith('/agents') && method === 'POST') return json({ id: 'agent_mock' });
+  if (path.endsWith('/environments') && method === 'POST') {
+    const metadata = body.metadata ?? {};
+    resources.environment.get('env_mock').metadata = metadata;
+    recordLabel('environment', 'env_mock', metadata);
+    return json({ id: 'env_mock', metadata });
+  }
+  if (path.endsWith('/agents') && method === 'POST') {
+    const metadata = body.metadata ?? {};
+    resources.agent.get('agent_mock').metadata = metadata;
+    recordLabel('agent', 'agent_mock', metadata);
+    return json({ id: 'agent_mock', metadata });
+  }
   if (path.endsWith('/sessions') && method === 'POST') {
-    return json({ id: 'sesn_mock', camelrun_agent_key: 'cma_sesn_mock' });
+    const metadata = body.metadata ?? {};
+    resources.session.get('sesn_mock').metadata = metadata;
+    recordLabel('session', 'sesn_mock', metadata);
+    return json({ id: 'sesn_mock', camelrun_agent_key: 'cma_sesn_mock', metadata });
+  }
+
+  if (path.endsWith('/sessions') && method === 'GET') {
+    log('LIST sessions');
+    const data = [...resources.session.values()]
+      .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
+      .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
+    return json({ data, next_page: null, prev_page: null });
+  }
+  if (path.endsWith('/agents') && method === 'GET') {
+    log('LIST agents');
+    const data = [...resources.agent.values()]
+      .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
+      .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
+    return json({ data, next_page: null });
+  }
+  if (path.endsWith('/environments') && method === 'GET') {
+    log('LIST environments');
+    const data = [...resources.environment.values()]
+      .filter((r) => !r.deleted && (includeArchived || !r.archived_at))
+      .map((r) => ({ id: r.id, metadata: r.metadata, archived_at: r.archived_at ?? null }));
+    return json({ data, next_page: null });
   }
 
   if (path.endsWith('/events/stream') && method === 'GET') {
@@ -221,50 +286,67 @@ globalThis.fetch = async (input, init = {}) => {
     return json({ ok: true });
   }
 
-  if (path.includes('/sessions/') && method === 'GET') {
-    log('VERIFY CALL session');
+  const sessionMatch = path.match(/\/sessions\/([^/]+)$/);
+  if (sessionMatch && method === 'GET') {
+    const id = sessionMatch[1];
+    log(`VERIFY CALL session ${id}`);
     if (HANG_VERIFY.has('session')) return hangVerify('session', init);
     if (FAIL_VERIFY.has('session')) return serverErrorJson('mock verify fail session');
-    if (deleted.has('session')) return notFoundJson('mock session not found');
-    return json({ id: 'sesn_mock', status: 'idle' });
+    const r = resources.session.get(id);
+    if (!r || r.deleted) return notFoundJson('mock session not found');
+    return json({ id, status: 'idle', metadata: r.metadata, archived_at: r.archived_at ?? null });
   }
-  if (path.includes('/agents/') && method === 'GET') {
-    log('VERIFY CALL agent');
+  const agentMatch = path.match(/\/agents\/([^/]+)$/);
+  if (agentMatch && method === 'GET') {
+    const id = agentMatch[1];
+    log(`VERIFY CALL agent ${id}`);
     if (HANG_VERIFY.has('agent')) return hangVerify('agent', init);
     if (FAIL_VERIFY.has('agent')) return serverErrorJson('mock verify fail agent');
-    return json({
-      id: 'agent_mock',
-      archived_at: archived.has('agent') ? '2026-01-01T00:00:00Z' : null,
-    });
+    const r = resources.agent.get(id);
+    if (!r || r.deleted) return notFoundJson('mock agent not found');
+    return json({ id, metadata: r.metadata, archived_at: r.archived_at ?? null });
   }
-  if (path.includes('/environments/') && method === 'GET') {
-    log('VERIFY CALL environment');
+  const environmentMatch = path.match(/\/environments\/([^/]+)$/);
+  if (environmentMatch && method === 'GET') {
+    const id = environmentMatch[1];
+    log(`VERIFY CALL environment ${id}`);
     if (HANG_VERIFY.has('environment')) return hangVerify('environment', init);
     if (FAIL_VERIFY.has('environment')) return serverErrorJson('mock verify fail environment');
-    if (deleted.has('environment')) return notFoundJson('mock environment not found');
-    return json({ id: 'env_mock' });
+    const r = resources.environment.get(id);
+    if (!r || r.deleted) return notFoundJson('mock environment not found');
+    return json({ id, metadata: r.metadata, archived_at: r.archived_at ?? null });
   }
 
-  if (path.includes('/sessions/') && method === 'DELETE') {
-    log('CLEANUP CALL session');
+  if (sessionMatch && method === 'DELETE') {
+    const id = sessionMatch[1];
+    log(`CLEANUP CALL session ${id}`);
     if (HANG_CLEANUP.has('session')) return hangCleanup('session', init);
     if (FAIL_CLEANUP.has('session')) return errorJson('mock cleanup fail session');
-    if (!STILL_EXISTS.has('session')) deleted.add('session');
-    return json({ id: 'sesn_mock', type: 'session_deleted' });
+    const r = resources.session.get(id);
+    if (!r || r.deleted) return notFoundJson('mock session not found');
+    if (!STILL_EXISTS.has('session')) r.deleted = true;
+    return json({ id, type: 'session_deleted' });
   }
-  if (path.includes('/agents/') && path.endsWith('/archive') && method === 'POST') {
-    log('CLEANUP CALL agent');
+  const agentArchiveMatch = path.match(/\/agents\/([^/]+)\/archive$/);
+  if (agentArchiveMatch && method === 'POST') {
+    const id = agentArchiveMatch[1];
+    log(`CLEANUP CALL agent ${id}`);
     if (HANG_CLEANUP.has('agent')) return hangCleanup('agent', init);
     if (FAIL_CLEANUP.has('agent')) return errorJson('mock cleanup fail agent');
-    if (!STILL_EXISTS.has('agent')) archived.add('agent');
-    return json({ id: 'agent_mock', archived_at: '2026-01-01T00:00:00Z' });
+    const r = resources.agent.get(id);
+    if (!r || r.deleted) return notFoundJson('mock agent not found');
+    if (!STILL_EXISTS.has('agent')) r.archived_at = '2026-01-01T00:00:00Z';
+    return json({ id, archived_at: r.archived_at ?? null });
   }
-  if (path.includes('/environments/') && method === 'DELETE') {
-    log('CLEANUP CALL environment');
+  if (environmentMatch && method === 'DELETE') {
+    const id = environmentMatch[1];
+    log(`CLEANUP CALL environment ${id}`);
     if (HANG_CLEANUP.has('environment')) return hangCleanup('environment', init);
     if (FAIL_CLEANUP.has('environment')) return errorJson('mock cleanup fail environment');
-    if (!STILL_EXISTS.has('environment')) deleted.add('environment');
-    return json({ id: 'env_mock', type: 'environment_deleted' });
+    const r = resources.environment.get(id);
+    if (!r || r.deleted) return notFoundJson('mock environment not found');
+    if (!STILL_EXISTS.has('environment')) r.deleted = true;
+    return json({ id, type: 'environment_deleted' });
   }
 
   return errorJson(`unmocked request ${method} ${path}`);

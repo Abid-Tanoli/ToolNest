@@ -10,8 +10,8 @@ const scriptPath = path.join(here, 'camelrun-agent.mjs');
 // Sentinel key: must never show up in stdout or stderr, on success or failure.
 const SENTINEL_KEY = 'cr_test_sentinel_key_must_never_be_printed_9f3a2b';
 
-function runMock(env = {}) {
-  const res = spawnSync(process.execPath, ['--import', preloadUrl, scriptPath], {
+function runMock(env = {}, args = []) {
+  const res = spawnSync(process.execPath, ['--import', preloadUrl, scriptPath, ...args], {
     encoding: 'utf8',
     timeout: 30_000,
     env: {
@@ -34,7 +34,9 @@ const scenarios = [
       if (!r.out.includes('PASS turn 1')) return 'turn 1 did not pass';
       if (!r.out.includes('PASS turn 2')) return 'turn 2 did not pass';
       if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+      if (!r.out.includes('run id: ')) return 'run id was not printed';
       for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`LABEL ${step}`)) return `${step} was not labeled for cleanup`;
         if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
         if (!r.out.includes(`VERIFY CALL ${step}`)) return `verify ${step} was not called`;
         if (!r.out.includes(`PASS cleanup verify: ${step}`)) return `verify ${step} did not pass`;
@@ -80,6 +82,101 @@ const scenarios = [
       if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
     },
   })),
+  {
+    name: 'cleanup mode: removes all labeled leftovers across runs and leaves unrelated resources alone',
+    env: { MOCK_LEFTOVERS: '1' },
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      for (const step of ['session', 'agent', 'environment']) {
+        for (const suffix of ['a', 'b']) {
+          const id = `${step === 'session' ? 'sesn' : step === 'environment' ? 'env' : 'agent'}_leftover_${suffix}`;
+          if (!r.out.includes(`CLEANUP CALL ${step} ${id}`)) return `cleanup ${step} ${id} was not called`;
+          if (!r.out.includes(`PASS cleanup verify: ${step} ${id} is gone`)) return `verify ${step} ${id} did not pass`;
+        }
+      }
+      if (!r.out.includes('PASS cleanup sweep: 6 leftover resource(s)')) return 'final sweep PASS line missing';
+      if (r.out.includes('unrelated')) return 'unrelated resource was touched';
+    },
+  },
+  {
+    name: 'cleanup mode with --run-id: removes only that run\'s leftovers',
+    env: { MOCK_LEFTOVERS: '1' },
+    args: ['--cleanup', '--run-id', 'run_old_a'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS cleanup sweep: 3 leftover resource(s)')) return 'expected exactly 3 resources removed';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (!r.out.includes('sesn_leftover_a')) return 'run_old_a leftovers were not found';
+      if (r.out.includes('leftover_b')) return 'run_old_b leftovers should not be touched';
+      if (r.out.includes('unrelated')) return 'unrelated resource should not be touched';
+    },
+  },
+  {
+    name: 'cleanup mode --dry-run: lists leftovers and changes nothing',
+    env: { MOCK_LEFTOVERS: '1' },
+    args: ['--cleanup', '--dry-run'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('FOUND session: sesn_leftover_a (run run_old_a)')) return 'leftover was not listed';
+      if (!r.out.includes('PASS cleanup dry run: found 6 leftover resource(s)')) return 'dry run PASS line missing';
+      if (r.out.includes('CLEANUP CALL')) return 'dry run should not delete anything';
+      if (r.out.includes('VERIFY CALL')) return 'dry run should not verify anything';
+    },
+  },
+  {
+    name: 'cleanup mode: no leftovers exits 0 with a clear message',
+    env: {},
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('PASS cleanup sweep: no leftover camelRun test resources found.')) return 'no-leftovers message missing';
+      if (r.out.includes('CLEANUP CALL')) return 'cleanup should not run when nothing is found';
+    },
+  },
+  {
+    name: 'cleanup mode: skips the paid model guard',
+    env: { CAMELRUN_MODEL: 'claude-sonnet-5-5', MOCK_LEFTOVERS: '1' },
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (r.out.includes('WARNING: CAMELRUN_MODEL')) return 'cleanup mode should not print the paid model warning';
+      if (!r.out.includes('PASS cleanup sweep: 6 leftover resource(s)')) return 'cleanup did not run';
+    },
+  },
+  {
+    name: 'cleanup mode failure: delete failure is reported and exit is non-zero',
+    env: { MOCK_LEFTOVERS: '1', MOCK_FAIL_CLEANUP: 'all' },
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('CLEANUP FAIL session sesn_leftover_a')) return 'cleanup failure was not reported';
+      if (!r.out.includes('FAIL cleanup sweep')) return 'sweep failure line missing';
+    },
+  },
+  {
+    name: 'cleanup mode failure: verify still exists is reported and exit is non-zero',
+    env: { MOCK_LEFTOVERS: '1', MOCK_STILL_EXISTS: 'all' },
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('CLEANUP VERIFY FAIL session sesn_leftover_a')) return 'verify failure was not reported';
+      if (!r.out.includes('FAIL cleanup sweep')) return 'sweep failure line missing';
+    },
+  },
+  {
+    name: 'cleanup mode echoed key: error echoes the key, output shows [REDACTED] and not the key',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_LEFTOVERS: '1', MOCK_ECHO_KEY: '1', MOCK_FAIL_CLEANUP: 'all' },
+    args: ['--cleanup'],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('CLEANUP FAIL session sesn_leftover_a')) return 'cleanup failure output missing';
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
   {
     name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
     env: { CAMELRUN_API_KEY: '' },
@@ -351,7 +448,7 @@ const scenarios = [
 
 let failed = 0;
 for (const s of scenarios) {
-  const r = runMock(s.env);
+  const r = runMock(s.env, s.args);
   const problem = s.expect(r);
   if (problem) {
     failed += 1;

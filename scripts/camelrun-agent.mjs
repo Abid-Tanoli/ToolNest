@@ -16,6 +16,49 @@ const parsedCleanupTimeout = Number(process.env.CAMELRUN_CLEANUP_TIMEOUT_MS);
 const CLEANUP_TIMEOUT_MS =
   Number.isFinite(parsedCleanupTimeout) && parsedCleanupTimeout > 0 ? parsedCleanupTimeout : 30_000;
 const REMEMBER_WORD = 'toolnest-alpha';
+const TEST_LABEL_KEY = 'toolnest_test';
+const TEST_LABEL_VALUE = 'camelrun-agent';
+const RUN_ID_KEY = 'toolnest_run_id';
+
+// --cleanup: find and remove leftover test resources. --run-id <id>: only that run. --dry-run: list only.
+const rawArgs = process.argv.slice(2);
+let cleanupMode = false;
+let dryRun = false;
+let cleanupRunId = '';
+for (let i = 0; i < rawArgs.length; i += 1) {
+  const arg = rawArgs[i];
+  if (arg === '--cleanup') {
+    cleanupMode = true;
+  } else if (arg === '--dry-run') {
+    dryRun = true;
+  } else if (arg === '--run-id') {
+    const value = rawArgs[i + 1];
+    if (!value || value.startsWith('--')) {
+      console.error('--run-id needs a value.');
+      process.exit(1);
+    }
+    cleanupRunId = value;
+    i += 1;
+  } else if (arg.startsWith('--run-id=')) {
+    cleanupRunId = arg.slice('--run-id='.length);
+    if (!cleanupRunId) {
+      console.error('--run-id needs a value.');
+      process.exit(1);
+    }
+  } else {
+    console.error(`Unknown argument: ${arg}`);
+    console.error('Usage: node scripts/camelrun-agent.mjs [--cleanup [--run-id <id>] [--dry-run]]');
+    process.exit(1);
+  }
+}
+if (!cleanupMode && (dryRun || cleanupRunId)) {
+  console.error('--dry-run and --run-id only work with --cleanup.');
+  process.exit(1);
+}
+
+// Each normal run gets a unique id, stored in resource metadata so cleanup mode can find it later.
+const RUN_ID = process.env.CAMELRUN_RUN_ID?.trim() || `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const runMetadata = { [TEST_LABEL_KEY]: TEST_LABEL_VALUE, [RUN_ID_KEY]: RUN_ID };
 
 const apiKey = process.env.CAMELRUN_API_KEY;
 if (!apiKey) {
@@ -24,7 +67,7 @@ if (!apiKey) {
 }
 
 // Only the default model is covered by the free starter credit. Require an explicit opt-in for any other model.
-if (MODEL !== FREE_MODEL) {
+if (!cleanupMode && MODEL !== FREE_MODEL) {
   console.error(
     `WARNING: CAMELRUN_MODEL="${MODEL}" is not the free default "${FREE_MODEL}" and may use paid credits.`,
   );
@@ -68,8 +111,10 @@ function handleSignal(signal) {
   });
 }
 
-process.on('SIGINT', () => handleSignal('SIGINT'));
-process.on('SIGTERM', () => handleSignal('SIGTERM'));
+if (!cleanupMode) {
+  process.on('SIGINT', () => handleSignal('SIGINT'));
+  process.on('SIGTERM', () => handleSignal('SIGTERM'));
+}
 
 function textOf(content) {
   return (content ?? [])
@@ -180,60 +225,65 @@ function checkTurn(label, result) {
   return reply;
 }
 
-// After cleanup, check that each resource is really gone. Deleted sessions and environments must return
-// HTTP 404 on retrieve, and the archived agent must report archived_at. Returns false if any check fails.
+const cleanupOps = {
+  session: (id, signal) => client.beta.sessions.delete(id, {}, { signal }),
+  agent: (id, signal) => client.beta.agents.archive(id, {}, { signal }),
+  environment: (id, signal) => client.beta.environments.delete(id, {}, { signal }),
+};
+
+const verifyChecks = {
+  session: async (id, signal) => {
+    await client.beta.sessions.retrieve(id, {}, { signal });
+    return 'session still exists';
+  },
+  agent: async (id, signal) => {
+    const agent = await client.beta.agents.retrieve(id, {}, { signal });
+    return agent.archived_at ? null : 'agent is not archived';
+  },
+  environment: async (id, signal) => {
+    await client.beta.environments.retrieve(id, {}, { signal });
+    return 'environment still exists';
+  },
+};
+
+// Check that one resource is really gone. Deleted sessions and environments must return HTTP 404 on
+// retrieve, and the archived agent must report archived_at. Returns false if the check fails.
+async function verifyOne(label, id) {
+  const controller = new AbortController();
+  try {
+    const problem = await runWithTimeout(
+      verifyChecks[label](id, controller.signal),
+      CLEANUP_TIMEOUT_MS,
+      `${label} verify`,
+      () => controller.abort(),
+    );
+    if (problem) {
+      console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${problem}`);
+      return false;
+    }
+    console.log(`PASS cleanup verify: ${label} ${id} is gone`);
+    return true;
+  } catch (err) {
+    if (err?.status === 404) {
+      console.log(`PASS cleanup verify: ${label} ${id} is gone (HTTP 404)`);
+      return true;
+    }
+    console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
+    return false;
+  }
+}
+
+// After cleanup, check that each resource is really gone. Returns false if any check fails.
 async function verifyGone({ sessionId, agentId, environmentId }) {
   const checks = [
-    [
-      'session',
-      sessionId,
-      async (signal) => {
-        await client.beta.sessions.retrieve(sessionId, {}, { signal });
-        return 'session still exists';
-      },
-    ],
-    [
-      'agent',
-      agentId,
-      async (signal) => {
-        const agent = await client.beta.agents.retrieve(agentId, {}, { signal });
-        return agent.archived_at ? null : 'agent is not archived';
-      },
-    ],
-    [
-      'environment',
-      environmentId,
-      async (signal) => {
-        await client.beta.environments.retrieve(environmentId, {}, { signal });
-        return 'environment still exists';
-      },
-    ],
+    ['session', sessionId],
+    ['agent', agentId],
+    ['environment', environmentId],
   ];
   let ok = true;
-  for (const [label, id, check] of checks) {
+  for (const [label, id] of checks) {
     if (!id) continue;
-    const controller = new AbortController();
-    try {
-      const problem = await runWithTimeout(
-        check(controller.signal),
-        CLEANUP_TIMEOUT_MS,
-        `${label} verify`,
-        () => controller.abort(),
-      );
-      if (problem) {
-        ok = false;
-        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${problem}`);
-      } else {
-        console.log(`PASS cleanup verify: ${label} ${id} is gone`);
-      }
-    } catch (err) {
-      if (err?.status === 404) {
-        console.log(`PASS cleanup verify: ${label} ${id} is gone (HTTP 404)`);
-      } else {
-        ok = false;
-        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
-      }
-    }
+    if (!(await verifyOne(label, id))) ok = false;
   }
   return ok;
 }
@@ -242,17 +292,17 @@ async function verifyGone({ sessionId, agentId, environmentId }) {
 // After the delete steps, verify that each resource is really gone. Returns false if any delete or check failed.
 async function cleanup({ sessionId, agentId, environmentId }) {
   const steps = [
-    ['session', sessionId, (signal) => client.beta.sessions.delete(sessionId, {}, { signal })],
-    ['agent', agentId, (signal) => client.beta.agents.archive(agentId, {}, { signal })],
-    ['environment', environmentId, (signal) => client.beta.environments.delete(environmentId, {}, { signal })],
+    ['session', sessionId],
+    ['agent', agentId],
+    ['environment', environmentId],
   ];
   let ok = true;
-  for (const [label, id, run] of steps) {
+  for (const [label, id] of steps) {
     if (!id) continue;
     const controller = new AbortController();
     try {
       await runWithTimeout(
-        run(controller.signal),
+        cleanupOps[label](id, controller.signal),
         CLEANUP_TIMEOUT_MS,
         `${label} cleanup`,
         () => controller.abort(),
@@ -266,11 +316,105 @@ async function cleanup({ sessionId, agentId, environmentId }) {
   return ok && gone;
 }
 
+// List resources that carry the test label. An optional run id narrows the list to one run.
+async function listTestResources(kind, runId) {
+  const controller = new AbortController();
+  const listParams = { include_archived: true, limit: 100 };
+  const options = { signal: controller.signal };
+  const lister =
+    kind === 'session'
+      ? () => client.beta.sessions.list(listParams, options)
+      : kind === 'agent'
+        ? () => client.beta.agents.list(listParams, options)
+        : () => client.beta.environments.list(listParams, options);
+  const items = [];
+  await runWithTimeout(
+    (async () => {
+      for await (const item of lister()) items.push(item);
+    })(),
+    CLEANUP_TIMEOUT_MS,
+    `${kind} list`,
+    () => controller.abort(),
+  );
+  return items.filter(
+    (item) =>
+      item?.metadata?.[TEST_LABEL_KEY] === TEST_LABEL_VALUE &&
+      (!runId || item.metadata?.[RUN_ID_KEY] === runId),
+  );
+}
+
+// Cleanup mode: find leftover test resources by metadata, then delete or archive them and verify they are gone.
+async function cleanupLeftovers() {
+  const scope = cleanupRunId ? `run id ${cleanupRunId}` : 'all run ids';
+  console.log(`cleanup mode: ${scope}${dryRun ? ' (dry run)' : ''}`);
+  let ok = true;
+  const found = { session: [], agent: [], environment: [] };
+  for (const kind of ['session', 'agent', 'environment']) {
+    try {
+      found[kind] = await listTestResources(kind, cleanupRunId);
+    } catch (err) {
+      ok = false;
+      console.error(`LIST FAIL ${kind}: ${redact(err?.message ?? String(err))}`);
+    }
+  }
+  const total = found.session.length + found.agent.length + found.environment.length;
+  for (const kind of ['session', 'agent', 'environment']) {
+    for (const item of found[kind]) {
+      console.log(`FOUND ${kind}: ${item.id} (run ${item.metadata?.[RUN_ID_KEY] ?? 'unknown'})`);
+    }
+  }
+  if (total === 0) {
+    if (ok) console.log('PASS cleanup sweep: no leftover camelRun test resources found.');
+    else console.error('FAIL cleanup sweep: list step failed.');
+    return ok ? 0 : 1;
+  }
+  if (dryRun) {
+    console.log(`PASS cleanup dry run: found ${total} leftover resource(s); nothing was changed.`);
+    return ok ? 0 : 1;
+  }
+  for (const kind of ['session', 'agent', 'environment']) {
+    for (const item of found[kind]) {
+      if (kind === 'agent' && item.archived_at) {
+        console.log(`SKIP archive agent ${item.id}: already archived`);
+        continue;
+      }
+      const controller = new AbortController();
+      try {
+        await runWithTimeout(
+          cleanupOps[kind](item.id, controller.signal),
+          CLEANUP_TIMEOUT_MS,
+          `${kind} cleanup`,
+          () => controller.abort(),
+        );
+        console.log(`CLEANUP OK ${kind} ${item.id}`);
+      } catch (err) {
+        if (err?.status === 404) {
+          console.log(`CLEANUP OK ${kind} ${item.id}: already gone (HTTP 404)`);
+        } else {
+          ok = false;
+          console.error(`CLEANUP FAIL ${kind} ${item.id}: ${redact(err?.message ?? String(err))}`);
+        }
+      }
+    }
+    for (const item of found[kind]) {
+      if (!(await verifyOne(kind, item.id))) ok = false;
+    }
+  }
+  if (ok) {
+    console.log(`PASS cleanup sweep: ${total} leftover resource(s) removed and verified gone.`);
+    return 0;
+  }
+  console.error('FAIL cleanup sweep: some cleanup or verify steps failed.');
+  return 1;
+}
+
 async function runChecks() {
+  console.log(`run id: ${RUN_ID}`);
   const env = await client.beta.environments.create(
     {
-      name: 'toolnest-camelrun-test',
+      name: `toolnest-camelrun-test-${RUN_ID}`,
       config: { type: 'cloud' },
+      metadata: runMetadata,
     },
     { signal: abortController.signal },
   );
@@ -280,9 +424,10 @@ async function runChecks() {
 
   const agent = await client.beta.agents.create(
     {
-      name: 'ToolNest Helper',
+      name: `ToolNest Helper ${RUN_ID}`,
       model: MODEL,
       tools: [{ type: 'agent_toolset_20260401' }],
+      metadata: runMetadata,
     },
     { signal: abortController.signal },
   );
@@ -291,7 +436,7 @@ async function runChecks() {
   if (interruptedBy) return 1;
 
   const session = await client.beta.sessions.create(
-    { agent: agent.id, environment_id: env.id },
+    { agent: agent.id, environment_id: env.id, title: `ToolNest check ${RUN_ID}`, metadata: runMetadata },
     { signal: abortController.signal },
   );
   created.sessionId = session.id;
@@ -323,6 +468,7 @@ async function runChecks() {
 }
 
 async function main() {
+  if (cleanupMode) return cleanupLeftovers();
   let code;
   let cleanupOk = true;
   try {

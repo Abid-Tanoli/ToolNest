@@ -65,4 +65,5 @@ jobs:
           CAMELRUN_API_KEY: ${{ secrets.CAMELRUN_API_KEY }}
           CAMELRUN_MODEL: ${{ inputs.model }}
           CAMELRUN_ALLOW_PAID_MODEL: ${{ inputs.allow_paid_model }}
+          CAMELRUN_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
         run: node scripts/camelrun-agent.mjs
