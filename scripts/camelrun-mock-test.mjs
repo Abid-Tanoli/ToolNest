@@ -93,6 +93,20 @@ const scenarios = [
       }
     },
   },
+  ...['SIGINT', 'SIGTERM'].map((sig) => ({
+    name: `signal ${sig}: exit non-zero, created resources are cleaned up`,
+    env: { MOCK_SIGNAL: sig, MOCK_TIMEOUT: '1' },
+    expect: (r) => {
+      const expected = sig === 'SIGINT' ? 130 : 143;
+      if (r.status !== expected) return `expected exit ${expected}, got ${r.status}`;
+      if (!r.out.includes(`SIGNAL EMIT ${sig}`)) return `signal ${sig} was not emitted`;
+      if (!r.out.includes(`Received ${sig}`)) return `signal ${sig} handler did not run`;
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  })),
   {
     name: 'session.error: exit non-zero, turn 1 fails with session.error',
     env: { MOCK_SESSION_ERROR: '1' },

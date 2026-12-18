@@ -23,6 +23,33 @@ if (!apiKey) {
 
 const client = new Anthropic({ baseURL: BASE_URL, apiKey });
 
+const abortController = new AbortController();
+const created = { sessionId: null, agentId: null, environmentId: null };
+let interruptedBy = null;
+let cleanupPromise = null;
+
+function ensureCleanup() {
+  if (!cleanupPromise) cleanupPromise = cleanup(created);
+  return cleanupPromise;
+}
+
+function signalExitCode(signal) {
+  return signal === 'SIGINT' ? 130 : 143;
+}
+
+function handleSignal(signal) {
+  if (interruptedBy) return;
+  interruptedBy = signal;
+  console.error(`Received ${signal}, cleaning up...`);
+  abortController.abort();
+  setImmediate(() => {
+    ensureCleanup().then((ok) => process.exit(ok ? signalExitCode(signal) : 1));
+  });
+}
+
+process.on('SIGINT', () => handleSignal('SIGINT'));
+process.on('SIGTERM', () => handleSignal('SIGTERM'));
+
 function textOf(content) {
   return (content ?? [])
     .filter((block) => block.type === 'text' && typeof block.text === 'string')
@@ -46,16 +73,27 @@ function runWithTimeout(promise, ms, label, onTimeout) {
 // Open the session stream, send one user.message, and read events until the turn goes idle.
 async function runTurn(sessionId, prompt) {
   const openController = new AbortController();
-  const stream = await runWithTimeout(
-    client.beta.sessions.events.stream(
-      sessionId,
-      { event_deltas: ['agent.message'] },
-      { signal: openController.signal },
-    ),
-    TURN_TIMEOUT_MS,
-    'stream open',
-    () => openController.abort(),
-  );
+  const abortOpen = () => openController.abort();
+  abortController.signal.addEventListener('abort', abortOpen, { once: true });
+  let stream;
+  try {
+    stream = await runWithTimeout(
+      client.beta.sessions.events.stream(
+        sessionId,
+        { event_deltas: ['agent.message'] },
+        { signal: openController.signal },
+      ),
+      TURN_TIMEOUT_MS,
+      'stream open',
+      () => openController.abort(),
+    );
+  } finally {
+    abortController.signal.removeEventListener('abort', abortOpen);
+  }
+
+  const abortStream = () => stream.controller.abort();
+  if (abortController.signal.aborted) abortStream();
+  else abortController.signal.addEventListener('abort', abortStream, { once: true });
 
   const replies = [];
   const errors = [];
@@ -69,9 +107,13 @@ async function runTurn(sessionId, prompt) {
   }, TURN_TIMEOUT_MS);
 
   try {
-    await client.beta.sessions.events.send(sessionId, {
-      events: [{ type: 'user.message', content: [{ type: 'text', text: prompt }] }],
-    });
+    await client.beta.sessions.events.send(
+      sessionId,
+      {
+        events: [{ type: 'user.message', content: [{ type: 'text', text: prompt }] }],
+      },
+      { signal: abortController.signal },
+    );
     for await (const ev of stream) {
       if (ev.type === 'agent.message') {
         replies.push(textOf(ev.content));
@@ -85,10 +127,12 @@ async function runTurn(sessionId, prompt) {
         break;
       }
     }
+    if (abortController.signal.aborted) throw new Error('run interrupted');
   } catch (err) {
     if (!timedOut) throw err;
   } finally {
     clearTimeout(timer);
+    abortController.signal.removeEventListener('abort', abortStream);
     stream.controller.abort();
   }
   if (timedOut) errors.push(`timed out after ${TURN_TIMEOUT_MS / 1000}s`);
@@ -142,25 +186,37 @@ async function cleanup({ sessionId, agentId, environmentId }) {
   return ok;
 }
 
-async function runChecks(created) {
-  const env = await client.beta.environments.create({
-    name: 'toolnest-camelrun-test',
-    config: { type: 'cloud' },
-  });
+async function runChecks() {
+  const env = await client.beta.environments.create(
+    {
+      name: 'toolnest-camelrun-test',
+      config: { type: 'cloud' },
+    },
+    { signal: abortController.signal },
+  );
   created.environmentId = env.id;
   console.log('environment:', env.id);
+  if (interruptedBy) return 1;
 
-  const agent = await client.beta.agents.create({
-    name: 'ToolNest Helper',
-    model: MODEL,
-    tools: [{ type: 'agent_toolset_20260401' }],
-  });
+  const agent = await client.beta.agents.create(
+    {
+      name: 'ToolNest Helper',
+      model: MODEL,
+      tools: [{ type: 'agent_toolset_20260401' }],
+    },
+    { signal: abortController.signal },
+  );
   created.agentId = agent.id;
   console.log('agent:', agent.id);
+  if (interruptedBy) return 1;
 
-  const session = await client.beta.sessions.create({ agent: agent.id, environment_id: env.id });
+  const session = await client.beta.sessions.create(
+    { agent: agent.id, environment_id: env.id },
+    { signal: abortController.signal },
+  );
   created.sessionId = session.id;
   console.log('session:', session.id, '| camelRun agent:', session.camelrun_agent_key ?? '(not reported)');
+  if (interruptedBy) return 1;
 
   const first = checkTurn(
     'turn 1',
@@ -187,13 +243,18 @@ async function runChecks(created) {
 }
 
 async function main() {
-  const created = { sessionId: null, agentId: null, environmentId: null };
   let code;
+  let cleanupOk = true;
   try {
-    code = await runChecks(created);
+    code = await runChecks();
+  } catch (err) {
+    if (!interruptedBy) throw err;
+    code = 1;
   } finally {
-    if (!(await cleanup(created))) code = 1;
+    cleanupOk = await ensureCleanup();
   }
+  if (!cleanupOk) return 1;
+  if (interruptedBy) return signalExitCode(interruptedBy);
   return code;
 }
 
