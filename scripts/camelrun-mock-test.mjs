@@ -217,6 +217,27 @@ const scenarios = [
     },
   },
   {
+    name: 'argument error echoing the key: unknown argument is redacted and the key is not printed',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY },
+    args: [`--key=${SENTINEL_KEY}`],
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('Unknown argument:')) return 'argument error was not reported';
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
+  {
+    name: 'paid model warning echoing the key: model value is redacted and the key is not printed',
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, CAMELRUN_MODEL: SENTINEL_KEY },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('WARNING: CAMELRUN_MODEL')) return 'paid model warning was not printed';
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  },
+  {
     name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
     env: { CAMELRUN_API_KEY: '' },
     expect: (r) => {
