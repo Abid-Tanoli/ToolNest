@@ -291,7 +291,14 @@ const jsonLd = [
     searchInput.value = initialQuery;
     query = initialQuery;
   }
-  applyFilters();
+
+  // Defer the first filter pass so the initial render stays cheap.
+  const runInitialFilter = () => applyFilters();
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(runInitialFilter, { timeout: 1000 });
+  } else {
+    setTimeout(runInitialFilter, 0);
+  }
 
   function makeMiniCard(slug) {
     const meta = toolMeta[slug];
