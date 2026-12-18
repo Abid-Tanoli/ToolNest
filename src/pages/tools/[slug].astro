@@ -62,7 +62,7 @@ const articles = await getCollection('tools');
 const entry = articles.find((article) => article.id === tool.slug);
 const Content = entry ? (await render(entry)).Content : null;
 
-const canonical = `${SITE.url}/tools/${tool.slug}`;
+const canonical = `${SITE.url}/tools/${tool.slug}/`;
 
 const jsonLd: Record<string, unknown>[] = [
   {
@@ -84,7 +84,7 @@ const jsonLd: Record<string, unknown>[] = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
-      { '@type': 'ListItem', position: 2, name: category?.name ?? 'Tools', item: `${SITE.url}/category/${tool.category}` },
+      { '@type': 'ListItem', position: 2, name: category?.name ?? 'Tools', item: `${SITE.url}/category/${tool.category}/` },
       { '@type': 'ListItem', position: 3, name: tool.name, item: canonical },
     ],
   },
