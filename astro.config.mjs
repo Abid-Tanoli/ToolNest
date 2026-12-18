@@ -8,6 +8,7 @@ import { SITE } from './src/data/site';
 export default defineConfig({
   site: SITE.url,
   output: 'static',
+  build: { inlineStylesheets: 'always' },
   trailingSlash: 'ignore',
   integrations: [sitemap()],
   vite: {
