@@ -13,6 +13,7 @@
 //   MOCK_FAIL_VERIFY=session,agent,environment (or "all") -> the follow-up retrieve fails with HTTP 500
 //   MOCK_HANG_VERIFY=session,agent,environment (or "all") -> the follow-up retrieve hangs until aborted
 //   MOCK_SIGNAL=SIGINT|SIGTERM               -> emit that signal once after events.send()
+//   MOCK_ECHO_KEY=1                         -> echo the request API key in error messages
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -58,6 +59,7 @@ function parseStepSet(raw) {
 const STILL_EXISTS = parseStepSet(process.env.MOCK_STILL_EXISTS);
 const FAIL_VERIFY = parseStepSet(process.env.MOCK_FAIL_VERIFY);
 const HANG_VERIFY = parseStepSet(process.env.MOCK_HANG_VERIFY);
+const ECHO_KEY = ['1', 'true', 'yes'].includes(String(process.env.MOCK_ECHO_KEY ?? '').toLowerCase());
 const deleted = new Set();
 const archived = new Set();
 
@@ -84,12 +86,14 @@ globalThis.clearTimeout = (id) => {
 // --- Fake camelRun API ---
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
+let requestKey = '';
+const withEchoedKey = (message) => (ECHO_KEY && requestKey ? `${message} (key=${requestKey})` : message);
 const errorJson = (message) =>
-  json({ type: 'error', error: { type: 'invalid_request_error', message } }, 400);
+  json({ type: 'error', error: { type: 'invalid_request_error', message: withEchoedKey(message) } }, 400);
 const notFoundJson = (message) =>
-  json({ type: 'error', error: { type: 'not_found_error', message } }, 404);
+  json({ type: 'error', error: { type: 'not_found_error', message: withEchoedKey(message) } }, 404);
 const serverErrorJson = (message) =>
-  json({ type: 'error', error: { type: 'api_error', message } }, 500);
+  json({ type: 'error', error: { type: 'api_error', message: withEchoedKey(message) } }, 500);
 
 const encoder = new TextEncoder();
 const sse = (type, data) => encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -140,7 +144,10 @@ function pushTurnEvents(turn) {
   openStream.controller.enqueue(sse('agent.message', { type: 'agent.message', content: [{ type: 'text', text }] }));
   if (SESSION_ERROR) {
     openStream.controller.enqueue(
-      sse('session.error', { type: 'session.error', error: { type: 'mock_error', message: 'mock session error' } }),
+      sse('session.error', {
+        type: 'session.error',
+        error: { type: 'mock_error', message: withEchoedKey('mock session error') },
+      }),
     );
   }
   if (EARLY_TERMINATION) {
@@ -156,6 +163,8 @@ globalThis.fetch = async (input, init = {}) => {
   const url = typeof input === 'string' ? input : input.url;
   const method = (init.method || 'GET').toUpperCase();
   const path = new URL(url).pathname;
+  const headers = new Headers(init.headers);
+  requestKey = headers.get('x-api-key') || (headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
 
   if (path.endsWith('/environments') && method === 'POST') return json({ id: 'env_mock' });
   if (path.endsWith('/agents') && method === 'POST') return json({ id: 'agent_mock' });

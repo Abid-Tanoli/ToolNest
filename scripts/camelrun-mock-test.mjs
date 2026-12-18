@@ -65,6 +65,21 @@ const scenarios = [
       if (noFinalPass && r.out.includes('PASS camelRun answered both turns')) return 'final pass should not appear';
     },
   })),
+  ...[
+    { label: 'send fail', env: { MOCK_FAIL_SEND: '1' }, mustInclude: 'FAIL:' },
+    { label: 'cleanup fail (all)', env: { MOCK_FAIL_CLEANUP: 'all' }, mustInclude: 'CLEANUP FAIL session' },
+    { label: 'verify fail (all)', env: { MOCK_FAIL_VERIFY: 'all' }, mustInclude: 'CLEANUP VERIFY FAIL session' },
+    { label: 'session.error', env: { MOCK_SESSION_ERROR: '1' }, mustInclude: 'FAIL turn 1' },
+  ].map(({ label, env, mustInclude }) => ({
+    name: `echoed key (${label}): API error echoes the key, output shows [REDACTED] and not the key`,
+    env: { CAMELRUN_API_KEY: SENTINEL_KEY, MOCK_ECHO_KEY: '1', ...env },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes(mustInclude)) return `failure output missing "${mustInclude}"`;
+      if (!r.out.includes('[REDACTED]')) return 'redaction marker was not printed';
+      if (r.out.includes(SENTINEL_KEY)) return 'sentinel API key leaked in output';
+    },
+  })),
   {
     name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
     env: { CAMELRUN_API_KEY: '' },

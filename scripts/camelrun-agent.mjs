@@ -1,5 +1,6 @@
 // camelRun check for durable agents through the Claude Managed Agents-compatible API.
 // Server-side only: reads CAMELRUN_API_KEY from the environment and never prints it.
+// Error messages are scrubbed before printing so the key cannot leak through API error text.
 // Usage: node scripts/camelrun-agent.mjs (or: node --env-file=.env scripts/camelrun-agent.mjs)
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -34,6 +35,11 @@ if (MODEL !== FREE_MODEL) {
     console.error('Set CAMELRUN_ALLOW_PAID_MODEL=1 to allow this model.');
     process.exit(1);
   }
+}
+
+// Replace any copy of the API key in text with a marker, before that text is printed.
+function redact(text) {
+  return String(text).split(apiKey).join('[REDACTED]');
 }
 
 const client = new Anthropic({ baseURL: BASE_URL, apiKey });
@@ -165,7 +171,7 @@ function checkTurn(label, result) {
   }
   if (!result.replies.length) problems.push('no agent.message text in the reply');
   if (problems.length) {
-    console.error(`FAIL ${label}: ${problems.join(' | ')}`);
+    console.error(`FAIL ${label}: ${redact(problems.join(' | '))}`);
     return null;
   }
   const reply = result.replies.join('\n');
@@ -225,7 +231,7 @@ async function verifyGone({ sessionId, agentId, environmentId }) {
         console.log(`PASS cleanup verify: ${label} ${id} is gone (HTTP 404)`);
       } else {
         ok = false;
-        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
+        console.error(`CLEANUP VERIFY FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
       }
     }
   }
@@ -253,7 +259,7 @@ async function cleanup({ sessionId, agentId, environmentId }) {
       );
     } catch (err) {
       ok = false;
-      console.error(`CLEANUP FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
+      console.error(`CLEANUP FAIL ${label} ${id}: ${redact(err?.message ?? String(err))}`);
     }
   }
   const gone = await verifyGone({ sessionId, agentId, environmentId });
@@ -338,6 +344,6 @@ try {
 } catch (err) {
   const status = err?.status ? ` (HTTP ${err.status})` : '';
   const requestId = err?.requestID ? ` request_id=${err.requestID}` : '';
-  console.error(`FAIL: ${err?.name ?? 'Error'}${status}: ${err?.message ?? String(err)}${requestId}`);
+  console.error(redact(`FAIL: ${err?.name ?? 'Error'}${status}: ${err?.message ?? String(err)}${requestId}`));
   process.exit(1);
 }
