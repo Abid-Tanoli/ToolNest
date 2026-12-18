@@ -11,6 +11,11 @@ on:
         description: 'camelRun model id (optional; defaults to azure/gpt-6-luna)'
         required: false
         default: ''
+      allow_paid_model:
+        description: 'Allow a non-default (paid) model id. Uses paid credits.'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   camelrun-mock:
@@ -39,6 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: camelrun-mock
+    concurrency:
+      group: camelrun-live-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,4 +64,5 @@ jobs:
         env:
           CAMELRUN_API_KEY: ${{ secrets.CAMELRUN_API_KEY }}
           CAMELRUN_MODEL: ${{ inputs.model }}
+          CAMELRUN_ALLOW_PAID_MODEL: ${{ inputs.allow_paid_model }}
         run: node scripts/camelrun-agent.mjs

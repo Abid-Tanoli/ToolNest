@@ -6,7 +6,8 @@ import Anthropic from '@anthropic-ai/sdk';
 const BASE_URL = 'https://run.camelai.com/anthropic';
 // camelRun passes through any model id with a provider prefix. The free starter credit covers azure/gpt-6-luna;
 // set CAMELRUN_MODEL (for example claude-sonnet-5-5 with account credits) to use another model.
-const MODEL = process.env.CAMELRUN_MODEL || 'azure/gpt-6-luna';
+const FREE_MODEL = 'azure/gpt-6-luna';
+const MODEL = process.env.CAMELRUN_MODEL || FREE_MODEL;
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
   Number.isFinite(parsedTurnTimeout) && parsedTurnTimeout > 0 ? parsedTurnTimeout : 180_000;
@@ -19,6 +20,20 @@ const apiKey = process.env.CAMELRUN_API_KEY;
 if (!apiKey) {
   console.error('CAMELRUN_API_KEY is not set. Set your camelRun tenant key (cr_live_...) in the environment.');
   process.exit(1);
+}
+
+// Only the default model is covered by the free starter credit. Require an explicit opt-in for any other model.
+if (MODEL !== FREE_MODEL) {
+  console.error(
+    `WARNING: CAMELRUN_MODEL="${MODEL}" is not the free default "${FREE_MODEL}" and may use paid credits.`,
+  );
+  const allowPaid = ['1', 'true', 'yes'].includes(
+    String(process.env.CAMELRUN_ALLOW_PAID_MODEL ?? '').trim().toLowerCase(),
+  );
+  if (!allowPaid) {
+    console.error('Set CAMELRUN_ALLOW_PAID_MODEL=1 to allow this model.');
+    process.exit(1);
+  }
 }
 
 const client = new Anthropic({ baseURL: BASE_URL, apiKey });

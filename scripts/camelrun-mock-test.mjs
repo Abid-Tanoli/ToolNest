@@ -50,6 +50,27 @@ const scenarios = [
     },
   },
   {
+    name: 'paid model without opt-in: exit non-zero, warning printed, no network touched',
+    env: { CAMELRUN_MODEL: 'claude-sonnet-5-5' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('WARNING: CAMELRUN_MODEL')) return 'paid model warning was not printed';
+      if (!r.out.includes('CAMELRUN_ALLOW_PAID_MODEL=1')) return 'opt-in instruction was not printed';
+      if (r.out.includes('environment:')) return 'script should not create an environment';
+      if (r.out.includes('CLEANUP CALL')) return 'cleanup should not run';
+      if (r.out.includes('[mock]')) return 'mock network path should not be touched';
+    },
+  },
+  {
+    name: 'paid model with opt-in: exit 0, both turns pass',
+    env: { CAMELRUN_MODEL: 'claude-sonnet-5-5', CAMELRUN_ALLOW_PAID_MODEL: '1' },
+    expect: (r) => {
+      if (r.status !== 0) return `expected exit 0, got ${r.status}`;
+      if (!r.out.includes('WARNING: CAMELRUN_MODEL')) return 'paid model warning was not printed';
+      if (!r.out.includes('PASS camelRun answered both turns')) return 'final PASS line missing';
+    },
+  },
+  {
     name: 'send fail: exit 1, timer cleared, stream aborted, cleanup still called',
     env: { MOCK_FAIL_SEND: '1' },
     expect: (r) => {
