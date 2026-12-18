@@ -178,6 +178,43 @@ const scenarios = [
     },
   },
   {
+    name: 'partial setup failure (agent create): environment is cleaned up and verified gone, exit non-zero',
+    env: { MOCK_FAIL_CREATE_AGENT: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('environment: env_mock')) return 'environment was not created';
+      if (!r.out.includes('mock agent create fail')) return 'agent create error was not reported';
+      if (!r.out.includes('CLEANUP CALL environment env_mock')) return 'created environment was not cleaned up';
+      if (!r.out.includes('PASS cleanup verify: environment env_mock is gone')) return 'environment verify did not pass';
+      if (r.out.includes('CLEANUP CALL agent') || r.out.includes('CLEANUP CALL session')) {
+        return 'resources that were never created should not be cleaned up';
+      }
+      if (r.out.includes('VERIFY CALL agent') || r.out.includes('VERIFY CALL session')) {
+        return 'resources that were never created should not be verified';
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
+    name: 'partial setup failure (session create): environment and agent are cleaned up and verified gone, exit non-zero',
+    env: { MOCK_FAIL_CREATE_SESSION: '1' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('environment: env_mock')) return 'environment was not created';
+      if (!r.out.includes('agent: agent_mock')) return 'agent was not created';
+      if (!r.out.includes('mock session create fail')) return 'session create error was not reported';
+      for (const step of ['environment', 'agent']) {
+        const id = step === 'environment' ? 'env_mock' : 'agent_mock';
+        if (!r.out.includes(`CLEANUP CALL ${step} ${id}`)) return `created ${step} was not cleaned up`;
+        if (!r.out.includes(`PASS cleanup verify: ${step} ${id} is gone`)) return `${step} verify did not pass`;
+      }
+      if (r.out.includes('CLEANUP CALL session') || r.out.includes('VERIFY CALL session')) {
+        return 'session that was never created should not be cleaned up or verified';
+      }
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+    },
+  },
+  {
     name: 'missing CAMELRUN_API_KEY: exit non-zero, message printed, no network touched',
     env: { CAMELRUN_API_KEY: '' },
     expect: (r) => {
