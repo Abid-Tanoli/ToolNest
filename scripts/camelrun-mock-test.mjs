@@ -80,6 +80,20 @@ const scenarios = [
     },
   },
   {
+    name: 'stream open hang: exit non-zero, stream open times out, cleanup still called',
+    env: { MOCK_HANG_STREAM_OPEN: '1', CAMELRUN_TURN_TIMEOUT_MS: '50' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      if (!r.out.includes('STREAM OPEN HUNG')) return 'stream open should hang in mock';
+      if (!r.out.includes('stream open timed out')) return 'stream open timeout was not reported';
+      if (!r.out.includes('STREAM ABORTED')) return 'hung stream open was not aborted';
+      if (r.out.includes('PASS turn 1')) return 'turn 1 should not pass';
+      for (const step of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP CALL ${step}`)) return `cleanup ${step} was not called`;
+      }
+    },
+  },
+  {
     name: 'session.error: exit non-zero, turn 1 fails with session.error',
     env: { MOCK_SESSION_ERROR: '1' },
     expect: (r) => {
@@ -146,6 +160,33 @@ const scenarios = [
   {
     name: 'cleanup fail (all): exit non-zero, all three cleanup steps attempted',
     env: { MOCK_FAIL_CLEANUP: 'all' },
+    expect: (r) => {
+      if (r.status === 0) return 'expected non-zero exit code';
+      for (const s of ['session', 'agent', 'environment']) {
+        if (!r.out.includes(`CLEANUP FAIL ${s}`)) return `missing CLEANUP FAIL ${s} line`;
+      }
+    },
+  },
+  ...['session', 'agent', 'environment'].flatMap((step) => [
+    {
+      name: `cleanup hang (${step}): exit non-zero, step times out, other steps still called`,
+      env: { MOCK_HANG_CLEANUP: step, CAMELRUN_CLEANUP_TIMEOUT_MS: '50' },
+      expect: (r) => {
+        if (r.status === 0) return 'expected non-zero exit code';
+        if (!r.out.includes('PASS turn 1') || !r.out.includes('PASS turn 2')) return 'turns should still pass';
+        if (!r.out.includes(`CLEANUP HUNG ${step}`)) return `cleanup ${step} did not hang in mock`;
+        if (!r.out.includes(`CLEANUP FAIL ${step}`)) return `missing CLEANUP FAIL ${step} line`;
+        if (!r.out.includes('timed out')) return 'cleanup timeout was not reported';
+        if (!r.out.includes(`CLEANUP ABORTED ${step}`)) return `hung cleanup ${step} was not aborted`;
+        for (const s of ['session', 'agent', 'environment']) {
+          if (!r.out.includes(`CLEANUP CALL ${s}`)) return `cleanup ${s} was not attempted`;
+        }
+      },
+    },
+  ]),
+  {
+    name: 'cleanup hang (all): exit non-zero, all three steps time out',
+    env: { MOCK_HANG_CLEANUP: 'all', CAMELRUN_CLEANUP_TIMEOUT_MS: '50' },
     expect: (r) => {
       if (r.status === 0) return 'expected non-zero exit code';
       for (const s of ['session', 'agent', 'environment']) {

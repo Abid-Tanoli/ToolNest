@@ -7,6 +7,8 @@
 //   MOCK_EARLY_TERMINATION=1              -> push session.status_terminated instead of idle
 //   MOCK_NO_REPLY=1                       -> push no agent.message text
 //   MOCK_WRONG_RECALL=1                   -> turn 2 reply does not contain the remembered word
+//   MOCK_HANG_STREAM_OPEN=1               -> events.stream() never resolves until aborted
+//   MOCK_HANG_CLEANUP=session,agent,environment (or "all") -> that cleanup call hangs until aborted
 
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
@@ -26,6 +28,16 @@ const FAIL_CLEANUP = new Set(
 );
 if (FAIL_CLEANUP.has('all')) {
   for (const step of ['session', 'agent', 'environment']) FAIL_CLEANUP.add(step);
+}
+const HANG_STREAM_OPEN = ['1', 'true', 'yes'].includes(String(process.env.MOCK_HANG_STREAM_OPEN ?? '').toLowerCase());
+const HANG_CLEANUP = new Set(
+  String(process.env.MOCK_HANG_CLEANUP ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+);
+if (HANG_CLEANUP.has('all')) {
+  for (const step of ['session', 'agent', 'environment']) HANG_CLEANUP.add(step);
 }
 
 const log = (msg) => console.log(`[mock] ${msg}`);
@@ -59,6 +71,18 @@ const sse = (type, data) => encoder.encode(`event: ${type}\ndata: ${JSON.stringi
 
 let turnCount = 0;
 let openStream = null; // { controller }
+
+function hangCleanup(step, init) {
+  log(`CLEANUP HUNG ${step}`);
+  return new Promise((_, reject) => {
+    init.signal?.addEventListener('abort', () => {
+      log(`CLEANUP ABORTED ${step}`);
+      const err = new Error('The operation was aborted.');
+      err.name = 'AbortError';
+      reject(err);
+    });
+  });
+}
 
 function pushTurnEvents(turn) {
   if (!openStream) return;
@@ -101,6 +125,17 @@ globalThis.fetch = async (input, init = {}) => {
   }
 
   if (path.endsWith('/events/stream') && method === 'GET') {
+    if (HANG_STREAM_OPEN) {
+      log('STREAM OPEN HUNG');
+      return new Promise((_, reject) => {
+        init.signal?.addEventListener('abort', () => {
+          log('STREAM ABORTED');
+          const err = new Error('The operation was aborted.');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    }
     init.signal?.addEventListener('abort', () => {
       log('STREAM ABORTED');
       if (openStream) {
@@ -135,14 +170,17 @@ globalThis.fetch = async (input, init = {}) => {
 
   if (path.includes('/sessions/') && method === 'DELETE') {
     log('CLEANUP CALL session');
+    if (HANG_CLEANUP.has('session')) return hangCleanup('session', init);
     return FAIL_CLEANUP.has('session') ? errorJson('mock cleanup fail session') : json({ id: 'sesn_mock', type: 'session_deleted' });
   }
   if (path.includes('/agents/') && path.endsWith('/archive') && method === 'POST') {
     log('CLEANUP CALL agent');
+    if (HANG_CLEANUP.has('agent')) return hangCleanup('agent', init);
     return FAIL_CLEANUP.has('agent') ? errorJson('mock cleanup fail agent') : json({ id: 'agent_mock', type: 'agent_archived' });
   }
   if (path.includes('/environments/') && method === 'DELETE') {
     log('CLEANUP CALL environment');
+    if (HANG_CLEANUP.has('environment')) return hangCleanup('environment', init);
     return FAIL_CLEANUP.has('environment')
       ? errorJson('mock cleanup fail environment')
       : json({ id: 'env_mock', type: 'environment_deleted' });

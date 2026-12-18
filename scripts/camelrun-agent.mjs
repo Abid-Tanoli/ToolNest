@@ -10,6 +10,9 @@ const MODEL = process.env.CAMELRUN_MODEL || 'azure/gpt-6-luna';
 const parsedTurnTimeout = Number(process.env.CAMELRUN_TURN_TIMEOUT_MS);
 const TURN_TIMEOUT_MS =
   Number.isFinite(parsedTurnTimeout) && parsedTurnTimeout > 0 ? parsedTurnTimeout : 180_000;
+const parsedCleanupTimeout = Number(process.env.CAMELRUN_CLEANUP_TIMEOUT_MS);
+const CLEANUP_TIMEOUT_MS =
+  Number.isFinite(parsedCleanupTimeout) && parsedCleanupTimeout > 0 ? parsedCleanupTimeout : 30_000;
 const REMEMBER_WORD = 'toolnest-alpha';
 
 const apiKey = process.env.CAMELRUN_API_KEY;
@@ -28,11 +31,31 @@ function textOf(content) {
     .trim();
 }
 
+// Reject if a promise does not settle within ms. Optionally run onTimeout to abort the request.
+function runWithTimeout(promise, ms, label, onTimeout) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      if (onTimeout) onTimeout();
+      reject(new Error(`${label} timed out after ${ms / 1000}s`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 // Open the session stream, send one user.message, and read events until the turn goes idle.
 async function runTurn(sessionId, prompt) {
-  const stream = await client.beta.sessions.events.stream(sessionId, {
-    event_deltas: ['agent.message'],
-  });
+  const openController = new AbortController();
+  const stream = await runWithTimeout(
+    client.beta.sessions.events.stream(
+      sessionId,
+      { event_deltas: ['agent.message'] },
+      { signal: openController.signal },
+    ),
+    TURN_TIMEOUT_MS,
+    'stream open',
+    () => openController.abort(),
+  );
 
   const replies = [];
   const errors = [];
@@ -96,15 +119,21 @@ function checkTurn(label, result) {
 // Returns false if any delete or archive failed.
 async function cleanup({ sessionId, agentId, environmentId }) {
   const steps = [
-    ['session', sessionId, () => client.beta.sessions.delete(sessionId)],
-    ['agent', agentId, () => client.beta.agents.archive(agentId)],
-    ['environment', environmentId, () => client.beta.environments.delete(environmentId)],
+    ['session', sessionId, (signal) => client.beta.sessions.delete(sessionId, {}, { signal })],
+    ['agent', agentId, (signal) => client.beta.agents.archive(agentId, {}, { signal })],
+    ['environment', environmentId, (signal) => client.beta.environments.delete(environmentId, {}, { signal })],
   ];
   let ok = true;
   for (const [label, id, run] of steps) {
     if (!id) continue;
+    const controller = new AbortController();
     try {
-      await run();
+      await runWithTimeout(
+        run(controller.signal),
+        CLEANUP_TIMEOUT_MS,
+        `${label} cleanup`,
+        () => controller.abort(),
+      );
     } catch (err) {
       ok = false;
       console.error(`CLEANUP FAIL ${label} ${id}: ${err?.message ?? String(err)}`);
