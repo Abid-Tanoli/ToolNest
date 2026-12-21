@@ -215,3 +215,9 @@ details > summary::-webkit-details-marker {
 details[open] .faq-chevron {
   transform: rotate(180deg);
 }
+
+/* The cookie banner starts visible in the HTML; hide it before first paint
+   when the head script finds saved consent. */
+.has-consent #cookie-banner {
+  display: none;
+}

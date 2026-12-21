@@ -84,6 +84,17 @@ const fullJsonLd = [
       })();
     </script>
 
+    <script is:inline>
+      // Hide the visible cookie banner before first paint when consent is stored.
+      (function () {
+        try {
+          if (JSON.parse(localStorage.getItem('tn_consent') || 'null')) {
+            document.documentElement.classList.add('has-consent');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     {
       fullJsonLd.map((schema) => (
         <script type="application/ld+json" set:html={JSON.stringify(schema)} />
