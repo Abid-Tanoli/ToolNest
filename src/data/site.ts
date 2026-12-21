@@ -13,7 +13,7 @@ export const SITE = {
   description:
     'Free, fast online tools that run entirely in your browser. Compress images, merge PDFs, calculate age or EMI, generate QR codes and more — no signup, no uploads.',
   // Optional: set your GA4 measurement ID and AdSense client id after approval.
-  ga4Id: '',
+  ga4Id: 'G-F74NLDE6YH',
   adsenseClient: '',
   // Formspree form endpoint, e.g. 'https://formspree.io/f/abcdwxyz'.
   // Leave empty and the contact form opens the visitor's email app instead.
