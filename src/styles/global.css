@@ -124,7 +124,22 @@
   }
 
   .tool-card {
-    @apply flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-brand-500 dark:bg-slate-900 dark:ring-slate-800;
+    @apply relative flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-brand-500 dark:bg-slate-900 dark:ring-slate-800;
+  }
+  .tool-card-icon {
+    @apply grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-900/40 dark:text-brand-200 dark:ring-brand-800;
+  }
+  .tool-card-fav {
+    @apply absolute top-4 right-4 z-10 grid size-8 place-items-center rounded-lg text-slate-300 transition hover:bg-slate-100 hover:text-amber-500 dark:text-slate-600 dark:hover:bg-slate-800;
+  }
+  .tool-card-badge {
+    @apply inline-flex items-center rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:ring-amber-800;
+  }
+  .tool-card-title {
+    @apply text-base font-semibold text-slate-900 after:absolute after:inset-0 after:content-[''] dark:text-white;
+  }
+  .tool-card-desc {
+    @apply text-sm leading-6 text-slate-600 dark:text-slate-400;
   }
 
   .prose-tool {
