@@ -1,5 +1,12 @@
 import { el } from './dom';
-import { cvTemplates, type CvTemplate } from '../data/cv-templates';
+import {
+  cvCategoryLabels,
+  cvPalettes,
+  cvTemplates,
+  type CvCategory,
+  type CvTemplate,
+} from '../data/cv-templates';
+import { extractTextFromFile, parseCvText, type ParsedCv } from './cv-import';
 
 const root = document.querySelector<HTMLElement>('[data-tool="cv-builder"]');
 
@@ -32,6 +39,8 @@ if (root) {
 
   const STORAGE_KEY = 'tn_cv_draft';
   const TEMPLATE_KEY = 'tn_cv_template';
+  const ACCENT_KEY = 'tn_cv_accent';
+  const PHOTO_KEY = 'tn_cv_photo';
 
   const SAMPLE: CvData = {
     name: 'Ayesha Khan',
@@ -68,6 +77,18 @@ if (root) {
   const sheet = el<HTMLElement>('#cv-sheet', root);
   const scaleWrap = el<HTMLElement>('#cv-scale-wrap', root);
   const templateList = el<HTMLElement>('#cv-templates', root);
+  const templateCount = el<HTMLElement>('#cv-template-count', root);
+  const templateEmpty = el<HTMLElement>('#cv-template-empty', root);
+  const categorySelect = el<HTMLSelectElement>('#cv-category', root);
+  const searchInput = el<HTMLInputElement>('#cv-template-search', root);
+  const accentSwatches = el<HTMLElement>('#cv-accent-swatches', root);
+  const accentInput = el<HTMLInputElement>('#cv-accent', root);
+  const accentReset = el<HTMLButtonElement>('#cv-accent-reset', root);
+  const photoInput = el<HTMLInputElement>('#cv-photo-input', root);
+  const photoRemove = el<HTMLButtonElement>('#cv-photo-remove', root);
+  const photoHint = el<HTMLElement>('#cv-photo-hint', root);
+  const uploadInput = el<HTMLInputElement>('#cv-upload', root);
+  const uploadStatus = el<HTMLElement>('#cv-upload-status', root);
   const experienceList = el<HTMLElement>('#cv-experience-list', root);
   const educationList = el<HTMLElement>('#cv-education-list', root);
   const savedNote = el<HTMLElement>('#cv-saved', root);
@@ -78,6 +99,11 @@ if (root) {
   let template: CvTemplate = cvTemplates[0];
   let experience: Experience[] = [];
   let education: Education[] = [];
+  let customAccent = '';
+  let photoUrl = '';
+  let photoFilter: 'all' | 'photo' | 'plain' = 'all';
+  let categoryFilter: 'all' | CvCategory = 'all';
+  let searchQuery = '';
   // 0 = normal size, 1-5 = "Fit to one page" steps (CSS .cv-tight-N).
   let fitMode = 0;
   let fitLocked = false;
@@ -106,6 +132,10 @@ if (root) {
       experience,
       education,
     };
+  }
+
+  function activeAccent(): string {
+    return customAccent || template.accent;
   }
 
   function contactLine(cv: CvData): string {
@@ -167,8 +197,8 @@ if (root) {
   }
 
   function skillsBlock(): string {
-    const skills = data().skills
-      .split(',')
+    const skills = data()
+      .skills.split(',')
       .map((skill) => skill.trim())
       .filter(Boolean);
     if (!skills.length) return '';
@@ -184,37 +214,51 @@ if (root) {
       .join('')}</ul></div>`;
   }
 
+  function renderHeader(cv: CvData, photoHtml: string, withContact: boolean): string {
+    const contact =
+      withContact && (cv.email || cv.phone || cv.location || cv.website)
+        ? `<p class="cv-contact-inline">${contactLine(cv)}</p>`
+        : '';
+    const title = `<h1>${escapeHtml(cv.name || 'Your Name')}</h1>${
+      cv.headline ? `<p class="cv-headline">${escapeHtml(cv.headline)}</p>` : ''
+    }`;
+    if (template.layout === 'band') {
+      return `<header class="cv-header cv-band"><div class="cv-band-row"><div>${title}${contact}</div>${photoHtml}</div></header>`;
+    }
+    if (template.layout === 'centered') {
+      return `<header class="cv-header cv-center">${photoHtml}${title}${contact}</header>`;
+    }
+    if (photoHtml) {
+      return `<header class="cv-header cv-header-photo"><div>${title}${contact}</div>${photoHtml}</header>`;
+    }
+    return `<header class="cv-header">${title}${contact}</header>`;
+  }
+
   function render(): void {
     const cv = data();
-    const header =
-      template.layout === 'band'
-        ? `<header class="cv-header cv-band">
-            <h1>${escapeHtml(cv.name || 'Your Name')}</h1>
-            ${cv.headline ? `<p class="cv-headline">${escapeHtml(cv.headline)}</p>` : ''}
-            ${cv.email || cv.phone || cv.location || cv.website ? `<p class="cv-contact-inline">${contactLine(cv)}</p>` : ''}
-          </header>`
-        : `<header class="cv-header ${template.layout === 'centered' ? 'cv-center' : ''}">
-            <h1>${escapeHtml(cv.name || 'Your Name')}</h1>
-            ${cv.headline ? `<p class="cv-headline">${escapeHtml(cv.headline)}</p>` : ''}
-            <p class="cv-contact-inline">${contactLine(cv)}</p>
-          </header>`;
-
+    const photoHtml = template.photo && photoUrl ? `<img class="cv-photo" src="${photoUrl}" alt="">` : '';
     const summary = cv.summary ? `${sectionTitle('Profile')}${paragraph(cv.summary)}` : '';
     const main = summary + experienceBlock() + educationBlock();
 
     let body: string;
-    if (template.layout === 'side-left' || template.layout === 'side-right') {
-      const aside = `<aside class="cv-aside">${contactBlock(cv)}${skillsBlock()}</aside>`;
-      body = `<div class="cv-columns">${template.layout === 'side-left' ? aside : ''}<div class="cv-main">${main}</div>${
+    if (template.layout === 'sidebar') {
+      const header = renderHeader(cv, '', false);
+      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv)}${skillsBlock()}</aside>`;
+      body = `<div class="cv-columns cv-sidebar-cols">${aside}<div class="cv-main">${header}${main}</div></div>`;
+    } else if (template.layout === 'side-left' || template.layout === 'side-right') {
+      const header = renderHeader(cv, '', true);
+      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv)}${skillsBlock()}</aside>`;
+      body = `${header}<div class="cv-columns">${template.layout === 'side-left' ? aside : ''}<div class="cv-main">${main}</div>${
         template.layout === 'side-right' ? aside : ''
       }</div>`;
     } else {
-      body = `<div class="cv-main">${main}${skillsBlock()}</div>`;
+      const header = renderHeader(cv, photoHtml, true);
+      body = `${header}<div class="cv-main">${main}${skillsBlock()}</div>`;
     }
 
-    sheet.style.setProperty('--cv-accent', template.accent);
+    sheet.style.setProperty('--cv-accent', activeAccent());
     sheet.className = sheetClass();
-    sheet.innerHTML = `${header}${body}`;
+    sheet.innerHTML = body;
     fitPreview();
     scheduleFitCheck();
   }
@@ -341,9 +385,20 @@ if (root) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data()));
       localStorage.setItem(TEMPLATE_KEY, template.id);
+      if (customAccent) localStorage.setItem(ACCENT_KEY, customAccent);
+      else localStorage.removeItem(ACCENT_KEY);
+      if (photoUrl) {
+        try {
+          localStorage.setItem(PHOTO_KEY, photoUrl);
+        } catch {
+          /* photo too large for storage; the rest of the draft is still saved */
+        }
+      } else {
+        localStorage.removeItem(PHOTO_KEY);
+      }
       savedNote.textContent = 'Saved in this browser';
     } catch {
-      /* storage may be blocked */
+      savedNote.textContent = 'Could not save — browser storage is full or blocked';
     }
   }
 
@@ -364,6 +419,7 @@ if (root) {
       experience.splice(index, 1);
       renderEditors();
       render();
+      queueSave();
     });
     heading.append(label, remove);
     wrapper.appendChild(heading);
@@ -411,6 +467,7 @@ if (root) {
       education.splice(index, 1);
       renderEditors();
       render();
+      queueSave();
     });
     heading.append(label, remove);
     wrapper.appendChild(heading);
@@ -439,6 +496,167 @@ if (root) {
     education.forEach((row, index) => educationList.appendChild(educationEditor(row, index)));
   }
 
+  // ---- Templates, colour theme and photo -----------------------------------
+
+  function templateCardHtml(item: CvTemplate): string {
+    const pressed = item.id === template.id;
+    return `<button
+      type="button"
+      data-template="${item.id}"
+      aria-pressed="${pressed}"
+      title="${escapeHtml(item.description)}"
+      class="cv-template-btn group rounded-xl p-1.5 text-left ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-500 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40"
+    >
+      <span class="cv-thumb cv-thumb-${item.layout}${item.photo ? ' has-photo' : ''}" style="--a:${item.accent}" aria-hidden="true">
+        <i class="t-head"></i><i class="t-sub"></i><i class="t-b1"></i><i class="t-b2"></i><i class="t-b3"></i>
+        ${item.photo ? '<i class="t-photo"></i>' : ''}
+      </span>
+      <span class="mt-1.5 block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.name)}</span>
+      <span class="block text-[10px] text-slate-500 dark:text-slate-400">${item.photo ? 'Photo' : 'No photo'} · ${cvCategoryLabels[item.category]}</span>
+    </button>`;
+  }
+
+  function filteredTemplates(): CvTemplate[] {
+    const query = searchQuery.trim().toLowerCase();
+    return cvTemplates.filter((item) => {
+      if (photoFilter === 'photo' && !item.photo) return false;
+      if (photoFilter === 'plain' && item.photo) return false;
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      if (
+        query &&
+        !item.name.toLowerCase().includes(query) &&
+        !cvCategoryLabels[item.category].toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function renderTemplateGrid(): void {
+    const list = filteredTemplates();
+    templateList.innerHTML = list.map(templateCardHtml).join('');
+    templateEmpty.classList.toggle('hidden', list.length > 0);
+    templateCount.textContent = `${list.length} of ${cvTemplates.length} templates`;
+  }
+
+  function syncTemplatePressed(): void {
+    templateList.querySelectorAll<HTMLButtonElement>('[data-template]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.template === template.id));
+    });
+  }
+
+  function syncThemeControls(): void {
+    const accent = activeAccent().toLowerCase();
+    accentInput.value = accent;
+    accentSwatches.querySelectorAll<HTMLButtonElement>('[data-accent]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.accent?.toLowerCase() === accent));
+    });
+  }
+
+  function syncPhotoControls(): void {
+    photoRemove.hidden = !photoUrl;
+    if (!photoUrl) {
+      photoHint.textContent = 'Add a photo for templates that say "Photo".';
+    } else if (template.photo) {
+      photoHint.textContent = 'Photo is shown in this template.';
+    } else {
+      photoHint.textContent = 'This template has no photo. Pick a "Photo" template to show it.';
+    }
+  }
+
+  function selectTemplate(id: string): void {
+    template = cvTemplates.find((item) => item.id === id) ?? cvTemplates[0];
+    customAccent = '';
+    syncTemplatePressed();
+    syncThemeControls();
+    syncPhotoControls();
+    render();
+    queueSave();
+  }
+
+  function renderAccentSwatches(): void {
+    accentSwatches.innerHTML = cvPalettes
+      .map(
+        (palette) => `<button
+          type="button"
+          data-accent="${palette.accent}"
+          title="${palette.name}"
+          aria-label="${palette.name} colour"
+          aria-pressed="false"
+          class="cv-swatch size-6 cursor-pointer rounded-full transition"
+          style="background:${palette.accent}"
+        ></button>`,
+      )
+      .join('');
+  }
+
+  async function loadPhoto(file: File): Promise<string> {
+    if (!file.type.startsWith('image/')) throw new Error('Not an image');
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('Bad image'));
+        image.src = url;
+      });
+      const max = 420;
+      const scale = Math.min(1, max / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No canvas');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.86);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  let uploadKind: 'info' | 'ok' | 'error' = 'info';
+  function setUploadStatus(message: string, kind: 'info' | 'ok' | 'error' = 'info'): void {
+    uploadKind = kind;
+    uploadStatus.hidden = false;
+    uploadStatus.textContent = message;
+    uploadStatus.dataset.kind = uploadKind;
+  }
+
+  function applyParsed(parsed: ParsedCv): number {
+    let filled = 0;
+    const textKeys = ['name', 'headline', 'email', 'phone', 'location', 'website', 'summary', 'skills'] as const;
+    for (const key of textKeys) {
+      const value = parsed[key];
+      if (!value) continue;
+      const input = field(key);
+      if (input) {
+        input.value = value;
+        filled += 1;
+      }
+    }
+    if (parsed.experience?.length) {
+      experience = parsed.experience.map((item) => ({
+        role: item.role ?? '',
+        company: item.company ?? '',
+        period: item.period ?? '',
+        bullets: item.bullets ?? '',
+      }));
+      filled += 1;
+    }
+    if (parsed.education?.length) {
+      education = parsed.education.map((item) => ({
+        degree: item.degree ?? '',
+        school: item.school ?? '',
+        period: item.period ?? '',
+      }));
+      filled += 1;
+    }
+    return filled;
+  }
+
   let saveTimer: number | undefined;
   function queueSave(): void {
     window.clearTimeout(saveTimer);
@@ -450,16 +668,113 @@ if (root) {
     queueSave();
   });
 
-  renderEditors();
-  render();
+  templateList.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
+    if (button?.dataset.template) selectTemplate(button.dataset.template);
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('[data-photo-filter]').forEach((button) => {
+    button.addEventListener('click', () => {
+      photoFilter = (button.dataset.photoFilter as 'all' | 'photo' | 'plain') ?? 'all';
+      root.querySelectorAll<HTMLButtonElement>('[data-photo-filter]').forEach((other) => {
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+      renderTemplateGrid();
+    });
+  });
+
+  categorySelect.addEventListener('change', () => {
+    categoryFilter = (categorySelect.value as 'all' | CvCategory) || 'all';
+    renderTemplateGrid();
+  });
+
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    renderTemplateGrid();
+  });
+
+  accentSwatches.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-accent]');
+    if (!button?.dataset.accent) return;
+    customAccent = button.dataset.accent;
+    syncThemeControls();
+    render();
+    queueSave();
+  });
+
+  accentInput.addEventListener('input', () => {
+    customAccent = accentInput.value.toLowerCase();
+    syncThemeControls();
+    render();
+    queueSave();
+  });
+
+  accentReset.addEventListener('click', () => {
+    customAccent = '';
+    syncThemeControls();
+    render();
+    queueSave();
+  });
+
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files?.[0];
+    photoInput.value = '';
+    if (!file) return;
+    try {
+      photoUrl = await loadPhoto(file);
+      syncPhotoControls();
+      render();
+      saveDraft();
+    } catch {
+      photoHint.textContent = 'Could not read that image. Try a JPG or PNG file.';
+    }
+  });
+
+  photoRemove.addEventListener('click', () => {
+    photoUrl = '';
+    syncPhotoControls();
+    render();
+    saveDraft();
+  });
+
+  uploadInput.addEventListener('change', async () => {
+    const file = uploadInput.files?.[0];
+    if (!file) return;
+    uploadInput.disabled = true;
+    setUploadStatus('Reading your CV…', 'info');
+    try {
+      const text = await extractTextFromFile(file);
+      const parsed = parseCvText(text);
+      const filled = applyParsed(parsed);
+      if (!filled) throw new Error('No details found');
+      renderEditors();
+      render();
+      saveDraft();
+      setUploadStatus(
+        `Filled ${filled} part${filled === 1 ? '' : 's'} from ${file.name}. Check every field before you download.`,
+        'ok',
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message === 'No details found'
+          ? `Could not find name, email or sections in ${file.name}. Fill the form by hand, or try a DOCX or TXT copy.`
+          : `Could not read ${file.name}. Try another PDF, a DOCX or a TXT file. You can also fill the form by hand.`;
+      setUploadStatus(message, 'error');
+    } finally {
+      uploadInput.disabled = false;
+      uploadInput.value = '';
+    }
+  });
 
   el<HTMLButtonElement>('#cv-add-role', root).addEventListener('click', () => {
     experience.push({ role: '', company: '', period: '', bullets: '' });
     renderEditors();
+    render();
   });
   el<HTMLButtonElement>('#cv-add-education', root).addEventListener('click', () => {
     education.push({ degree: '', school: '', period: '' });
     renderEditors();
+    render();
   });
 
   el<HTMLButtonElement>('#cv-print', root).addEventListener('click', () => {
@@ -472,33 +787,14 @@ if (root) {
   });
 
   el<HTMLButtonElement>('#cv-clear', root).addEventListener('click', () => {
-    if (!window.confirm('Clear your CV details and start again? This cannot be undone.')) return;
+    if (!window.confirm('Clear your CV details, template, colour and photo? This cannot be undone.')) return;
     try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(TEMPLATE_KEY);
+      [STORAGE_KEY, TEMPLATE_KEY, ACCENT_KEY, PHOTO_KEY].forEach((key) => localStorage.removeItem(key));
     } catch {
       /* ignore */
     }
     window.location.reload();
   });
-
-  templateList.querySelectorAll<HTMLButtonElement>('[data-template]').forEach((button) => {
-    button.addEventListener('click', () => {
-      template = cvTemplates.find((item) => item.id === button.dataset.template) ?? cvTemplates[0];
-      templateList.querySelectorAll<HTMLButtonElement>('[data-template]').forEach((other) => {
-        other.setAttribute('aria-pressed', String(other === button));
-      });
-      render();
-      queueSave();
-    });
-  });
-
-  function applyTemplate(id: string): void {
-    template = cvTemplates.find((item) => item.id === id) ?? cvTemplates[0];
-    templateList.querySelectorAll<HTMLButtonElement>('[data-template]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.template === template.id));
-    });
-  }
 
   function loadDraft(): void {
     let saved: Partial<CvData> | null = null;
@@ -506,7 +802,13 @@ if (root) {
       const raw = localStorage.getItem(STORAGE_KEY);
       saved = raw ? (JSON.parse(raw) as Partial<CvData>) : null;
       const savedTemplate = localStorage.getItem(TEMPLATE_KEY);
-      if (savedTemplate) applyTemplate(savedTemplate);
+      if (savedTemplate) {
+        template = cvTemplates.find((item) => item.id === savedTemplate) ?? cvTemplates[0];
+      }
+      const savedAccent = localStorage.getItem(ACCENT_KEY);
+      if (savedAccent && /^#[0-9a-f]{6}$/i.test(savedAccent)) customAccent = savedAccent.toLowerCase();
+      const savedPhoto = localStorage.getItem(PHOTO_KEY);
+      if (savedPhoto && savedPhoto.startsWith('data:image/')) photoUrl = savedPhoto;
     } catch {
       saved = null;
     }
@@ -522,7 +824,12 @@ if (root) {
     education = Array.isArray(initial.education) ? initial.education : SAMPLE.education;
   }
 
+  renderAccentSwatches();
   loadDraft();
+  renderTemplateGrid();
+  syncTemplatePressed();
+  syncThemeControls();
+  syncPhotoControls();
   renderEditors();
   render();
   updateFitCheck();

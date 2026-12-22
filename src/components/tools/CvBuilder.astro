@@ -5,27 +5,109 @@ import { cvTemplates } from '../../data/cv-templates';
 
 <div data-tool="cv-builder" class="card p-5 sm:p-6">
   <div>
-    <p class="text-sm font-semibold text-slate-900 dark:text-white">Choose a template</p>
-    <div id="cv-templates" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      {
-        cvTemplates.map((template, index) => (
-          <button
-            type="button"
-            data-template={template.id}
-            aria-pressed={index === 0 ? 'true' : 'false'}
-            class="cv-template-btn flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:text-brand-800 aria-pressed:ring-brand-400 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40 dark:aria-pressed:text-brand-100"
-            title={template.description}
-          >
-            <span class="size-3 shrink-0 rounded-full" style={`background:${template.accent}`} aria-hidden="true" />
-            <span class="truncate">{template.name}</span>
-          </button>
-        ))
-      }
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <p class="text-sm font-semibold text-slate-900 dark:text-white">Choose a template</p>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <span id="cv-template-count">{cvTemplates.length} templates</span> · with photo and without photo · pick a
+          colour below
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          class="flex rounded-lg bg-slate-100 p-0.5 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
+          role="group"
+          aria-label="Photo filter"
+        >
+          <button type="button" class="cv-filter-btn" data-photo-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="cv-filter-btn" data-photo-filter="photo" aria-pressed="false">With photo</button>
+          <button type="button" class="cv-filter-btn" data-photo-filter="plain" aria-pressed="false">No photo</button>
+        </div>
+        <select id="cv-category" class="cv-mini-input" aria-label="Template style">
+          <option value="all">All styles</option>
+          <option value="ats">ATS friendly</option>
+          <option value="modern">Modern</option>
+          <option value="traditional">Traditional</option>
+          <option value="creative">Creative</option>
+          <option value="student">Student</option>
+        </select>
+        <input
+          id="cv-template-search"
+          type="search"
+          class="cv-mini-input w-36"
+          placeholder="Search templates"
+          aria-label="Search templates"
+        />
+      </div>
+    </div>
+    <div
+      id="cv-templates"
+      class="mt-3 grid max-h-[420px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+    ></div>
+    <p id="cv-template-empty" class="mt-3 hidden text-xs text-slate-500 dark:text-slate-400">
+      No template matches your filter. Clear the search or pick "All styles".
+    </p>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Colour theme</span>
+      <div id="cv-accent-swatches" class="flex flex-wrap items-center gap-1.5"></div>
+      <label
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 dark:text-slate-300 dark:ring-slate-700"
+        title="Pick any colour for headings, band and sidebar"
+      >
+        <input id="cv-accent" type="color" class="size-5 cursor-pointer rounded border-0 bg-transparent p-0" value="#1f2937" />
+        Custom
+      </label>
+      <button type="button" id="cv-accent-reset" class="btn-ghost px-2 py-1 text-xs">Use template colour</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Photo</span>
+      <label
+        class="btn-secondary cursor-pointer px-3 py-1.5 text-xs"
+        title="Add a passport-style photo for the templates marked Photo"
+      >
+        <Icon name="upload" class="size-4" />
+        Upload photo
+        <input id="cv-photo-input" type="file" accept="image/*" class="sr-only" />
+      </label>
+      <button type="button" id="cv-photo-remove" class="btn-ghost hidden px-2 py-1 text-xs" hidden>Remove photo</button>
+      <span id="cv-photo-hint" class="text-xs text-slate-500 dark:text-slate-400">
+        Add a photo for templates that say "Photo".
+      </span>
     </div>
   </div>
 
   <div class="mt-6 grid gap-6">
     <form id="cv-form" class="max-w-3xl space-y-4" novalidate>
+      <div
+        class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 dark:border-slate-600 dark:bg-slate-800/40"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="btn-secondary cursor-pointer px-3 py-1.5 text-xs">
+            <Icon name="upload" class="size-4" />
+            Upload CV to autofill
+            <input
+              id="cv-upload"
+              type="file"
+              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              class="sr-only"
+            />
+          </label>
+          <span class="text-xs text-slate-500 dark:text-slate-400">
+            PDF, DOCX or TXT · read in your browser only
+          </span>
+        </div>
+        <p
+          id="cv-upload-status"
+          role="status"
+          aria-live="polite"
+          hidden
+          class="mt-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs leading-5 text-slate-600 data-[kind=ok]:bg-emerald-50 data-[kind=ok]:text-emerald-700 data-[kind=error]:bg-amber-50 data-[kind=error]:text-amber-800 dark:bg-slate-800 dark:text-slate-300 dark:data-[kind=ok]:bg-emerald-900/30 dark:data-[kind=ok]:text-emerald-200 dark:data-[kind=error]:bg-amber-900/30 dark:data-[kind=error]:text-amber-200"
+        ></p>
+      </div>
+
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <label for="cv-name" class="field-label">Full name</label>
@@ -98,7 +180,7 @@ import { cvTemplates } from '../../data/cv-templates';
       </div>
       <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">
         Download opens your browser's print dialog — choose <strong>Save as PDF</strong> and set margins to None
-        for a pixel-perfect A4 file.
+        for a pixel-perfect A4 file. Your template, colour, photo and draft are saved in this browser.
       </p>
     </form>
 
@@ -131,12 +213,252 @@ import { cvTemplates } from '../../data/cv-templates';
 
   <p class="mt-5 flex items-start gap-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
     <Icon name="lock" class="mt-0.5 size-3.5 shrink-0" />
-    Your CV is built and stored in this browser only. Nothing is uploaded, and the draft is saved locally so you
-    can come back to it.
+    Your CV, photo and uploaded file stay in this browser only. Nothing is uploaded to a server, and your draft,
+    template, colour and photo are saved locally so you can come back to them.
   </p>
 </div>
 
 <style is:global>
+  .cv-filter-btn {
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .cv-filter-btn[aria-pressed='true'] {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
+  }
+  .dark .cv-filter-btn {
+    color: #cbd5e1;
+  }
+  .dark .cv-filter-btn[aria-pressed='true'] {
+    background: #334155;
+    color: #ffffff;
+  }
+  .cv-mini-input {
+    width: auto;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    padding: 5px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #0f172a;
+    box-shadow: 0 1px 1px rgb(15 23 42 / 0.04);
+  }
+  .cv-mini-input:focus {
+    outline: 2px solid rgb(99 102 241 / 0.35);
+    border-color: #6366f1;
+  }
+  .dark .cv-mini-input {
+    background: #1e293b;
+    border-color: #475569;
+    color: #f1f5f9;
+  }
+  .cv-swatch[aria-pressed='true'] {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+
+  /* Small template thumbnails in the picker. Each layout class moves the
+     skeleton parts to match the real sheet. */
+  .cv-thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 210 / 280;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.1);
+  }
+  .dark .cv-thumb {
+    border-color: #475569;
+  }
+  .cv-thumb i {
+    position: absolute;
+    display: block;
+    border-radius: 2px;
+  }
+  .cv-thumb .t-head {
+    left: 10%;
+    top: 10%;
+    width: 44%;
+    height: 4.5%;
+    background: var(--a);
+  }
+  .cv-thumb .t-sub {
+    left: 10%;
+    top: 17%;
+    width: 58%;
+    height: 2.6%;
+    background: #cbd5e1;
+  }
+  .cv-thumb .t-b1 {
+    left: 10%;
+    top: 30%;
+    width: 80%;
+    height: 15%;
+    background: #eef2f6;
+  }
+  .cv-thumb .t-b2 {
+    left: 10%;
+    top: 49%;
+    width: 80%;
+    height: 15%;
+    background: #eef2f6;
+  }
+  .cv-thumb .t-b3 {
+    left: 10%;
+    top: 68%;
+    width: 80%;
+    height: 13%;
+    background: #eef2f6;
+  }
+  .cv-thumb .t-photo {
+    right: 9%;
+    top: 9%;
+    width: 20%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #cbd5e1;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--a);
+  }
+  .cv-thumb-band::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 24%;
+    background: var(--a);
+  }
+  .cv-thumb-band .t-head {
+    top: 7%;
+    width: 40%;
+    background: rgba(255, 255, 255, 0.95);
+  }
+  .cv-thumb-band .t-sub {
+    top: 14%;
+    width: 50%;
+    background: rgba(255, 255, 255, 0.6);
+  }
+  .cv-thumb-band .t-photo {
+    top: 5%;
+    right: 8%;
+    width: 16%;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  }
+  .cv-thumb-band .t-b1 {
+    top: 33%;
+  }
+  .cv-thumb-centered .t-head {
+    left: 28%;
+    top: 31%;
+    width: 44%;
+  }
+  .cv-thumb-centered .t-sub {
+    left: 30%;
+    top: 38%;
+    width: 40%;
+  }
+  .cv-thumb-centered .t-b1 {
+    top: 49%;
+  }
+  .cv-thumb-centered .t-b2 {
+    top: 66%;
+  }
+  .cv-thumb-centered .t-b3 {
+    top: 81%;
+    height: 11%;
+  }
+  .cv-thumb-centered .t-photo {
+    left: 50%;
+    right: auto;
+    top: 7%;
+    width: 20%;
+    margin-left: -10%;
+  }
+  .cv-thumb-side-left::before,
+  .cv-thumb-side-right::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 32%;
+    background: color-mix(in srgb, var(--a) 16%, #ffffff);
+  }
+  .cv-thumb-side-left::before {
+    left: 0;
+  }
+  .cv-thumb-side-right::before {
+    right: 0;
+  }
+  .cv-thumb-side-left :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
+    left: 40%;
+    width: 52%;
+  }
+  .cv-thumb-side-right :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
+    left: 10%;
+    width: 52%;
+  }
+  .cv-thumb-side-left .t-photo {
+    left: 6%;
+    right: auto;
+    top: 8%;
+    width: 20%;
+    border-radius: 8px;
+  }
+  .cv-thumb-side-right .t-photo {
+    right: 6%;
+    top: 8%;
+    width: 20%;
+    border-radius: 8px;
+  }
+  .cv-thumb-sidebar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 34%;
+    background: var(--a);
+  }
+  .cv-thumb-sidebar :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
+    left: 42%;
+    width: 50%;
+  }
+  .cv-thumb-sidebar .t-photo {
+    left: 7%;
+    right: auto;
+    top: 7%;
+    width: 20%;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+  }
+  .cv-thumb-timeline::before {
+    content: '';
+    position: absolute;
+    left: 13%;
+    top: 30%;
+    bottom: 10%;
+    width: 2px;
+    background: color-mix(in srgb, var(--a) 35%, #e2e8f0);
+  }
+  .cv-thumb-timeline :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
+    left: 20%;
+    width: 70%;
+  }
+  .cv-thumb-timeline .t-head {
+    width: 44%;
+  }
+  .cv-thumb-timeline .t-sub {
+    width: 52%;
+  }
+
   .cv-sheet {
     --cv-k: 1; /* "Fit to one page" scale. The step classes only change this. */
     --cv-fs: 14px;
@@ -305,12 +627,108 @@ import { cvTemplates } from '../../data/cv-templates';
   .cv-band .cv-contact-inline i {
     color: rgba(255, 255, 255, 0.6);
   }
+  .cv-band-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .cv-header-photo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .cv-header-photo > div {
+    min-width: 0;
+  }
+  .cv-photo {
+    display: block;
+    width: 92px;
+    height: 92px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--cv-accent, #1f2937) 35%, #ffffff);
+    background: #e5e7eb;
+  }
+  .cv-center .cv-photo {
+    width: 86px;
+    height: 86px;
+    margin: 0 auto calc(12px * var(--cv-k));
+  }
+  .cv-band .cv-photo {
+    width: 86px;
+    height: 86px;
+    border-radius: 14px;
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+  .cv-aside .cv-photo {
+    width: 100px;
+    height: 100px;
+    margin: 0 0 calc(14px * var(--cv-k));
+  }
+  .cv-layout-side-left .cv-aside .cv-photo,
+  .cv-layout-side-right .cv-aside .cv-photo {
+    border-radius: 12px;
+  }
   .cv-layout-compact {
     --cv-fs: 13px;
     --cv-pad-y: 32px;
     --cv-pad-x: 40px;
     --cv-pad-b: 32px;
     --cv-item-gap: 9px;
+  }
+  /* Full-height colour sidebar layout. The sheet loses its padding and the
+     aside carries the colour; the main column keeps the normal padding. */
+  .cv-sheet.cv-layout-sidebar {
+    display: flex;
+    padding: 0;
+    background: #ffffff;
+  }
+  .cv-layout-sidebar .cv-aside {
+    width: 236px;
+    padding: calc(var(--cv-pad-y) * 0.8) 24px calc(var(--cv-pad-b) * 0.8);
+    background: var(--cv-accent, #0f172a);
+    color: #ffffff;
+  }
+  .cv-layout-sidebar .cv-aside .cv-h {
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .cv-layout-sidebar .cv-aside .cv-contact {
+    color: rgba(255, 255, 255, 0.94);
+  }
+  .cv-layout-sidebar .cv-aside .cv-skills li {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+  .cv-layout-sidebar .cv-aside .cv-photo {
+    width: 120px;
+    height: 120px;
+    border-color: rgba(255, 255, 255, 0.65);
+  }
+  .cv-layout-sidebar .cv-main {
+    padding: calc(var(--cv-pad-y) * var(--cv-k)) calc(var(--cv-pad-x) * var(--cv-k))
+      calc(var(--cv-pad-b) * var(--cv-k));
+  }
+  .cv-layout-sidebar .cv-main .cv-h:first-of-type {
+    margin-top: calc(18px * var(--cv-k));
+  }
+  /* Timeline layout: a line and dot beside each experience and education row. */
+  .cv-layout-timeline .cv-item {
+    position: relative;
+    padding-left: 18px;
+    border-left: 2px solid color-mix(in srgb, var(--cv-accent, #1f2937) 30%, #e5e7eb);
+  }
+  .cv-layout-timeline .cv-item::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cv-accent, #1f2937);
   }
   /* "Fit to one page" steps. Each class only picks the scale in --cv-k, and the
      base rules above do the rest. Print and the desktop preview only, so the
@@ -389,6 +807,17 @@ import { cvTemplates } from '../../data/cv-templates';
     }
     .cv-layout-compact {
       padding: 22px 20px;
+    }
+    .cv-sheet.cv-layout-sidebar {
+      display: block;
+      padding: 0;
+    }
+    .cv-layout-sidebar .cv-aside {
+      width: auto;
+      padding: 22px 20px;
+    }
+    .cv-layout-sidebar .cv-main {
+      padding: 22px 20px 26px;
     }
   }
 

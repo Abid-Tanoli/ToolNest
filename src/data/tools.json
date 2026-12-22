@@ -654,13 +654,14 @@
     "slug": "cv-builder",
     "name": "CV / Resume Builder",
     "category": "text",
-    "shortDescription": "Fill in your details and download a clean, ATS-friendly CV as PDF.",
-    "seoTitle": "Free CV Builder - Resume Templates & PDF Download",
-    "seoDescription": "Build a professional CV in your browser with 10 layout templates. Live preview, print-ready A4 PDF, no signup and no uploads.",
+    "shortDescription": "Upload your old CV, pick from 200+ templates with or without photo, choose your colour and download a clean PDF.",
+    "seoTitle": "Free CV Builder - 200+ Resume Templates, Photo & PDF Download",
+    "seoDescription": "Build a professional CV in your browser with 216 templates with and without photo, a custom colour theme, CV upload autofill and print-ready A4 PDF. No signup and no uploads.",
     "keywords": [
       "cv builder",
       "resume builder",
       "free cv template",
+      "resume with photo",
       "resume pdf download"
     ],
     "icon": "clipboard",
@@ -681,7 +682,15 @@
       },
       {
         "q": "Where is my CV data stored?",
-        "a": "Only in your browser's localStorage on this device, so you can refresh the page and keep editing. Nothing is uploaded and clearing the tool removes the draft."
+        "a": "Only in your browser's localStorage on this device, so you can refresh the page and keep editing. Your template, colour, photo and draft are saved there too. Nothing is uploaded and clearing the tool removes them."
+      },
+      {
+        "q": "Can I upload my existing CV to fill the form?",
+        "a": "Yes. Pick a PDF, DOCX or TXT file and the builder reads it in your browser and fills the name, contact details, summary, skills, experience and education it can find. Check every field, because layouts with tables or images may not read cleanly."
+      },
+      {
+        "q": "Can I add a photo and change the template colour?",
+        "a": "Yes. Upload a photo and pick any template marked Photo to show it. Use the colour swatches or the custom colour picker to change the heading, band and sidebar colour. Both are saved with your draft."
       },
       {
         "q": "How do I get the PDF?",
@@ -698,7 +707,7 @@
     ],
     "isPopular": true,
     "phase": 2,
-    "updatedAt": "2026-12-08"
+    "updatedAt": "2026-12-22"
   },
   {
     "slug": "ppt-generator",
