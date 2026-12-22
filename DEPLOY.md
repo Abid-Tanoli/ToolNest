@@ -57,7 +57,8 @@ Every push to the connected branch redeploys production. Other branches get thei
 The free plan allows 500 builds a month and 100,000 requests a day. That is enough for a new site.
 
 The repository includes `wrangler.jsonc`. It sets the Worker name (`toolnestfree`), the compatibility date, the Worker script (`src/worker.ts`) and the static assets folder (`./dist`).
-It also sets `"run_worker_first": true`, so every request goes through `src/worker.ts` before the static files.
+It also sets `"binding": "ASSETS"`, so `src/worker.ts` can call `env.ASSETS.fetch`. Without it, `env.ASSETS` is undefined and the site returns a 500 error.
+It sets `"run_worker_first": true`, so every request goes through `src/worker.ts` before the static files.
 It keeps `"workers_dev": true`, so the workers.dev address stays on. Add the custom domain `routes` in section 5 when you move.
 Workers Builds runs `npm run build` and then `npx wrangler deploy`, which reads this file.
 Without it the deploy step fails, because Wrangler does not know which Worker to update or which folder to upload.
@@ -125,7 +126,7 @@ Do not set a placeholder domain in a deploy. If `DOMAIN` points to a domain that
      "routes": [
        { "pattern": "<domain>", "custom_domain": true },
        { "pattern": "www.<domain>", "custom_domain": true }
-     ],
+     ]
      ```
 
      `custom_domain: true` makes Cloudflare add the DNS records and the HTTPS certificate on the next deploy.
