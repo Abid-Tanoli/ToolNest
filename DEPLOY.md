@@ -13,16 +13,16 @@ The Cloudflare free plan has no such rule, and it does not need a card.
 The `vercel.json` file in the repository is not used by Cloudflare.
 Cloudflare reads `public/_headers` instead. Both files carry the same security headers.
 
-The live site is the Worker `toolnestfree`. Its main address is the custom domain `https://toolnest.example`.
-The old free address `https://toolnestfree.visionaryabidi.workers.dev` stays on and sends a 301 redirect to the custom domain.
-`https://www.toolnest.example` also sends a 301 redirect to `https://toolnest.example`.
-`toolnest.example` is a placeholder. Replace it with your real domain in the files named in section 5.
+The live site is the Worker `toolnestfree` on the account subdomain `visionaryabidi`:
+`https://toolnestfree.visionaryabidi.workers.dev`.
+No custom domain is attached yet. `toolnest.example` in this guide is a placeholder for your future domain.
 
-The Worker code in `src/worker.ts` does the old-address redirect and then serves the static files from `./dist`.
+The Worker code in `src/worker.ts` serves the static files from `./dist`.
+When you move to a custom domain, it also sends a 301 redirect from the workers.dev address and from `www.<domain>` to the new domain (section 5).
 
 Before you start, check these values in `src/data/site.ts`:
 
-- `DOMAIN` — the main address of the site without `https://` (for example `toolnest.example`).
+- `DOMAIN` — the main address of the site without `https://` (now `toolnestfree.visionaryabidi.workers.dev`).
 - `email` — the address that visitors see.
 
 ---
@@ -58,7 +58,7 @@ The free plan allows 500 builds a month and 100,000 requests a day. That is enou
 
 The repository includes `wrangler.jsonc`. It sets the Worker name (`toolnestfree`), the compatibility date, the Worker script (`src/worker.ts`) and the static assets folder (`./dist`).
 It also sets `"run_worker_first": true`, so every request goes through `src/worker.ts` before the static files.
-It sets the two custom domains in `routes` and keeps `"workers_dev": true`, so the old address stays on for the redirect.
+It keeps `"workers_dev": true`, so the workers.dev address stays on. Add the custom domain `routes` in section 5 when you move.
 Workers Builds runs `npm run build` and then `npx wrangler deploy`, which reads this file.
 Without it the deploy step fails, because Wrangler does not know which Worker to update or which folder to upload.
 If you rename the Worker, change `name` in `wrangler.jsonc` and `DOMAIN` in `src/data/site.ts` together.
@@ -68,22 +68,21 @@ If you rename the Worker, change `name` in `wrangler.jsonc` and `DOMAIN` in `src
 Open the URL and check these points:
 
 - The homepage, a tool page and `/contact/` load.
-- `https://toolnest.example/robots.txt` shows `Sitemap: https://toolnest.example/sitemap-index.xml`.
-- `https://toolnest.example/sitemap-index.xml` lists your pages.
-- `https://toolnest.example/` returns 200 and shows the custom domain in the canonical link.
-- The old address redirects with a 301 and keeps the path. Run:
+- `https://toolnestfree.visionaryabidi.workers.dev/robots.txt` shows `Sitemap: https://toolnestfree.visionaryabidi.workers.dev/sitemap-index.xml`.
+- `https://toolnestfree.visionaryabidi.workers.dev/sitemap-index.xml` lists your pages.
+- The security headers are present. Run:
+
+```bash
+curl -I https://toolnestfree.visionaryabidi.workers.dev/
+```
+
+After the custom domain move, also check that the old address returns a 301 and keeps the path:
 
 ```bash
 curl -I http://toolnestfree.visionaryabidi.workers.dev/tools/age-calculator/
 ```
 
-Look for `301` and `location: https://toolnest.example/tools/age-calculator/`.
-- `https://www.toolnest.example/` also returns a 301 to `https://toolnest.example/`.
-- The security headers are present. Run:
-
-```bash
-curl -I https://toolnest.example/
-```
+Look for `301` and `location: https://<domain>/tools/age-calculator/`, and check that `https://<domain>/` returns 200.
 
 Look for `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Strict-Transport-Security`.
 These headers come from `public/_headers`, which Cloudflare reads. `vercel.json` stays in the repo but Cloudflare ignores it. If you change a header, change both files.
@@ -115,13 +114,21 @@ Check the current limit on the Formspree pricing page before you rely on it for 
 
 ## 5. Set your real domain
 
-The repository uses `toolnest.example` as a placeholder. The Worker code and `wrangler.jsonc` already hold the redirect and the two custom domain routes.
+Do not set a placeholder domain in a deploy. If `DOMAIN` points to a domain that does not exist, the live site redirects to a dead address.
 
 1. Buy a domain from any registrar and add the zone to the same Cloudflare account as the Worker.
-   The `routes` in `wrangler.jsonc` use `custom_domain: true`, so the next deploy adds the DNS records and the HTTPS certificate for `toolnest.example` and `www.toolnest.example`.
-2. Put your real domain in these files, then commit and push:
+2. Put your real domain in these files, then commit and push in one commit:
    - `src/data/site.ts`: `DOMAIN` (bare host, no `www`, no `https://`). Canonical links, the sitemap, `/robots.txt` and the JSON-LD follow it.
-   - `wrangler.jsonc`: both `routes` patterns (`<domain>` and `www.<domain>`).
+   - `wrangler.jsonc`: add the `routes` array with both custom domains:
+
+     ```jsonc
+     "routes": [
+       { "pattern": "<domain>", "custom_domain": true },
+       { "pattern": "www.<domain>", "custom_domain": true }
+     ],
+     ```
+
+     `custom_domain: true` makes Cloudflare add the DNS records and the HTTPS certificate on the next deploy.
 3. Check that `LEGACY_HOST` in `src/worker.ts` is the real workers.dev address of the Worker. The redirect uses it.
 4. Wait for the deploy, then open **Settings → Domains & Routes** and check that both custom domains show **Active**.
 5. Open `https://<domain>/` and check that it loads. Check that `https://<worker-name>.<account-subdomain>.workers.dev/` returns a 301 to the new domain.
