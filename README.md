@@ -84,6 +84,7 @@ src/
   data/tools.ts       Typed helpers: categories, getTool, relatedTools…
   data/conversions.ts Unit conversion factors
   data/site.ts        Site name, domain, email, GA4 and AdSense IDs
+  worker.ts           Cloudflare Worker entry: 301 redirects for the old host and www, then static assets
   layouts/            BaseLayout (SEO head, consent, JSON-LD), PageLayout
   pages/              index, tools/[slug], category/[cat], legal pages, 404
   styles/global.css   Tailwind theme tokens and component classes
@@ -93,7 +94,7 @@ public/               _headers (CSP + caching), favicon, OG image
 
 ## Configuration before launch
 
-1. **Domain** — change `DOMAIN` in `src/data/site.ts`. That is the only edit: `SITE.url` feeds the canonical links, the sitemap and `/robots.txt`.
+1. **Domain** — change `DOMAIN` in `src/data/site.ts`. `SITE.url` feeds the canonical links, the sitemap and `/robots.txt`. For a custom domain, also change the two `routes` patterns in `wrangler.jsonc` and check `LEGACY_HOST` in `src/worker.ts`. See [DEPLOY.md](./DEPLOY.md) section 5.
 2. **Contact address** — set `email` in `src/data/site.ts`. It appears on the Contact page and in the footer. The Contact form sends messages through the Formspree endpoint in `SITE.formEndpoint`. While that stays empty, the form opens the visitor's email app with the message filled in, so it works on any static host without an extra service.
 3. **Analytics (GA4)** — put your measurement ID (`G-XXXXXXXXXX`) in `SITE.ga4Id`. Nothing loads until the visitor accepts analytics cookies.
 4. **AdSense** — put your `ca-pub-…` client ID in `SITE.adsenseClient`. Ad slots are invisible until it is set; each slot keeps a reserved minimum height so ads never shift the layout. To preview placements locally, pass `placeholder` to `<AdSlot />`.

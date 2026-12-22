@@ -1,7 +1,7 @@
 // Single place to change branding, domain and contact details.
 // To rename the site, change DOMAIN here only. astro.config.mjs and
 // /robots.txt read SITE.url from this file, so they follow the change.
-const DOMAIN = 'toolnestfree.visionaryabidi.workers.dev';
+const DOMAIN = 'toolnest.example';
 
 export const SITE = {
   name: 'ToolNest',

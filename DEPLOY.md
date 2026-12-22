@@ -13,12 +13,16 @@ The Cloudflare free plan has no such rule, and it does not need a card.
 The `vercel.json` file in the repository is not used by Cloudflare.
 Cloudflare reads `public/_headers` instead. Both files carry the same security headers.
 
-The live site is the Worker `toolnestfree` on the account subdomain `visionaryabidi`:
-`https://toolnestfree.visionaryabidi.workers.dev`.
+The live site is the Worker `toolnestfree`. Its main address is the custom domain `https://toolnest.example`.
+The old free address `https://toolnestfree.visionaryabidi.workers.dev` stays on and sends a 301 redirect to the custom domain.
+`https://www.toolnest.example` also sends a 301 redirect to `https://toolnest.example`.
+`toolnest.example` is a placeholder. Replace it with your real domain in the files named in section 5.
 
-Before you start, check these two values in `src/data/site.ts`:
+The Worker code in `src/worker.ts` does the old-address redirect and then serves the static files from `./dist`.
 
-- `DOMAIN` — must match the live address: `<worker-name>.<account-subdomain>.workers.dev`.
+Before you start, check these values in `src/data/site.ts`:
+
+- `DOMAIN` — the main address of the site without `https://` (for example `toolnest.example`).
 - `email` — the address that visitors see.
 
 ---
@@ -40,8 +44,8 @@ git push -u origin master
 1. Sign in at <https://dash.cloudflare.com>. A free account needs no card.
 2. Open **Workers & Pages → Create** and import a Git repository (GitHub).
 3. Pick the repository and the `master` branch.
-4. Set the Worker name to `toolnestfree`. On account subdomain `visionaryabidi` this gives the URL `https://toolnestfree.visionaryabidi.workers.dev`, which matches `DOMAIN` in `src/data/site.ts`.
-   If the name is taken, pick another free name, change `DOMAIN` in the same commit, and push. Nothing else needs an edit: `astro.config.mjs` and `/robots.txt` read `SITE.url`.
+4. Set the Worker name to `toolnestfree`. On account subdomain `visionaryabidi` this gives the old URL `https://toolnestfree.visionaryabidi.workers.dev`. `src/worker.ts` uses it for the 301 redirect.
+   If the name is taken, pick another free name and change `LEGACY_HOST` in `src/worker.ts` in the same commit, then push. Nothing else needs an edit: `astro.config.mjs` and `/robots.txt` read `SITE.url`.
 5. Set the build command to `npm run build`.
 6. Click **Save and Deploy**. The first build takes about 1–3 minutes.
 
@@ -52,7 +56,9 @@ The earlier copy repository `Abid-Tanoli/toolnestfree` is no longer connected an
 Every push to the connected branch redeploys production. Other branches get their own preview URL.
 The free plan allows 500 builds a month and 100,000 requests a day. That is enough for a new site.
 
-The repository includes `wrangler.jsonc`. It sets the Worker name (`toolnestfree`), the compatibility date and the static assets folder (`./dist`).
+The repository includes `wrangler.jsonc`. It sets the Worker name (`toolnestfree`), the compatibility date, the Worker script (`src/worker.ts`) and the static assets folder (`./dist`).
+It also sets `"run_worker_first": true`, so every request goes through `src/worker.ts` before the static files.
+It sets the two custom domains in `routes` and keeps `"workers_dev": true`, so the old address stays on for the redirect.
 Workers Builds runs `npm run build` and then `npx wrangler deploy`, which reads this file.
 Without it the deploy step fails, because Wrangler does not know which Worker to update or which folder to upload.
 If you rename the Worker, change `name` in `wrangler.jsonc` and `DOMAIN` in `src/data/site.ts` together.
@@ -62,12 +68,21 @@ If you rename the Worker, change `name` in `wrangler.jsonc` and `DOMAIN` in `src
 Open the URL and check these points:
 
 - The homepage, a tool page and `/contact/` load.
-- `https://toolnestfree.visionaryabidi.workers.dev/robots.txt` shows `Sitemap: https://toolnestfree.visionaryabidi.workers.dev/sitemap-index.xml`.
-- `https://toolnestfree.visionaryabidi.workers.dev/sitemap-index.xml` lists your pages.
+- `https://toolnest.example/robots.txt` shows `Sitemap: https://toolnest.example/sitemap-index.xml`.
+- `https://toolnest.example/sitemap-index.xml` lists your pages.
+- `https://toolnest.example/` returns 200 and shows the custom domain in the canonical link.
+- The old address redirects with a 301 and keeps the path. Run:
+
+```bash
+curl -I http://toolnestfree.visionaryabidi.workers.dev/tools/age-calculator/
+```
+
+Look for `301` and `location: https://toolnest.example/tools/age-calculator/`.
+- `https://www.toolnest.example/` also returns a 301 to `https://toolnest.example/`.
 - The security headers are present. Run:
 
 ```bash
-curl -I https://toolnestfree.visionaryabidi.workers.dev/
+curl -I https://toolnest.example/
 ```
 
 Look for `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Strict-Transport-Security`.
@@ -92,47 +107,59 @@ To collect messages in your inbox:
 5. Send one test message from the live site. A form made in the dashboard needs no email confirmation; the first message arrives in your inbox. Check the spam folder if it is missing.
 6. If the send fails, the page shows an error with your email address. Check the browser console: the CSP in `public/_headers` must allow `https://formspree.io` in `connect-src`. It already does.
 
-In the form settings you can also check **Restrict to domain** and set it to `toolnestfree.visionaryabidi.workers.dev`.
+In the form settings you can also check **Restrict to domain** and set it to `toolnest.example`.
 That stops other sites from posting to your form.
 
 The free plan gives 50 submissions a month across all forms, 30 days of history and two linked email addresses.
 Check the current limit on the Formspree pricing page before you rely on it for a lot of traffic.
 
-## 5. Add your own domain later (optional)
+## 5. Set your real domain
 
-The `*.workers.dev` URL is free and works now. A real domain is still a good buy, but you do not need it to start.
+The repository uses `toolnest.example` as a placeholder. The Worker code and `wrangler.jsonc` already hold the redirect and the two custom domain routes.
 
-1. Buy a domain from any registrar.
-2. In the Worker: **Settings → Domains & Routes → Add custom domain**, then enter the domain.
-3. If you bought the domain at Cloudflare, the DNS record is added for you. Elsewhere, add the `CNAME` record that Cloudflare shows.
-4. Wait for the status **Active**. Cloudflare adds the HTTPS certificate for free.
-5. Change `DOMAIN` in `src/data/site.ts` to the new domain, commit and push. The canonical links, the sitemap and `/robots.txt` follow it.
-6. Choose one host as canonical (`example.com` or `www.example.com`) and set the other to redirect in **Settings → Domains & Routes**.
+1. Buy a domain from any registrar and add the zone to the same Cloudflare account as the Worker.
+   The `routes` in `wrangler.jsonc` use `custom_domain: true`, so the next deploy adds the DNS records and the HTTPS certificate for `toolnest.example` and `www.toolnest.example`.
+2. Put your real domain in these files, then commit and push:
+   - `src/data/site.ts`: `DOMAIN` (bare host, no `www`, no `https://`). Canonical links, the sitemap, `/robots.txt` and the JSON-LD follow it.
+   - `wrangler.jsonc`: both `routes` patterns (`<domain>` and `www.<domain>`).
+3. Check that `LEGACY_HOST` in `src/worker.ts` is the real workers.dev address of the Worker. The redirect uses it.
+4. Wait for the deploy, then open **Settings → Domains & Routes** and check that both custom domains show **Active**.
+5. Open `https://<domain>/` and check that it loads. Check that `https://<worker-name>.<account-subdomain>.workers.dev/` returns a 301 to the new domain.
+6. Update **Restrict to domain** in Formspree (section 4) and the GA4 web stream URL (section 7) to the new domain.
+
+Keep `"workers_dev": true` in `wrangler.jsonc` for at least 180 days so the old address keeps redirecting. Keep the old Search Console property and the old meta tag for the same time (section 6).
 
 ## 6. Google Search Console
 
-1. Open <https://search.google.com/search-console> → **Add property** → **URL prefix** → `https://toolnestfree.visionaryabidi.workers.dev/`.
-2. Choose the **HTML file** method. Download the file, put it in `public/`, commit and push, then click **Verify**. Delete the file afterwards only if you use another method; the file must stay for the property to stay verified.
-3. Open **Sitemaps** and submit `https://toolnestfree.visionaryabidi.workers.dev/sitemap-index.xml`.
-4. Use **URL Inspection** on the homepage and two tool pages, then **Request indexing**.
-5. Check **Pages** after a few days for coverage errors.
+1. Open <https://search.google.com/search-console> → **Add property** → **Domain** → `<domain>` (no `https://`, no `www`).
+   Add the `TXT` record that Google shows to the DNS of your zone in Cloudflare, then click **Verify**.
+   If the domain property fails, use **URL prefix** with `https://<domain>/` and the **HTML tag** method in `src/layouts/BaseLayout.astro`.
+2. Open **Sitemaps** and submit `https://<domain>/sitemap-index.xml`.
+3. Use **URL Inspection** on the homepage and two tool pages, then **Request indexing**.
+4. Check that the 301 redirect is live on the old address first (section 3). Then open the old property and click **Settings → Change of address** → select `https://<domain>/`.
+   Do this only after the redirect works, and only once.
+5. Keep the old URL-prefix property and the `google-site-verification` meta tag in `BaseLayout.astro` for at least 180 days.
+   The tag does not hurt the new domain.
+6. Check **Pages** after a few days for coverage errors.
 
-DNS verification does not work for a `workers.dev` address, because you do not control that domain. Use the HTML file method, or the HTML tag method by adding the meta tag to `src/layouts/BaseLayout.astro`.
+DNS verification does not work for a `workers.dev` address, because you do not control that domain. That is why the old property uses the meta tag and the new one uses the Domain property.
 
 ## 7. Google Analytics 4
 
 1. Create a GA4 property at <https://analytics.google.com> and copy the measurement ID (`G-XXXXXXXXXX`).
 2. Set `ga4Id` in `src/data/site.ts`, commit and push.
 3. The tag loads only after the visitor accepts analytics cookies. `BaseLayout.astro` handles this, and it is on purpose.
-4. Visit the live site, accept the banner, then check Realtime in GA4.
+4. In GA4, open **Admin → Data streams → Web** and set the stream URL to `https://<domain>/`.
+   The measurement ID does not change.
+5. Visit the live site, accept the banner, then check Realtime in GA4.
 
 ## 8. AdSense
 
 Do this only after the site is live, indexed and has a few original pages.
 AdSense checks content and policy. A brand new site with thin pages is often refused, so send some Search Console traffic first if you can.
 
-1. Apply at <https://adsense.google.com> and add the site `toolnestfree.visionaryabidi.workers.dev`.
-   AdSense accepts a free subdomain only when its platform is on the Public Suffix List. `workers.dev` is on that list, so the address is accepted. Approval is not guaranteed.
+1. Apply at <https://adsense.google.com> and add the site `toolnest.example` (your real domain).
+   On a custom domain, AdSense works for the root host `toolnest.example`. Approval is not guaranteed.
 2. Verify the site. The ad code is already in the page head after you set the publisher ID, so **the ad code method** works. Wait for the site status **Ready**.
 3. Copy your publisher ID (`ca-pub-XXXXXXXXXXXXXXXX`) and set `adsenseClient` in `src/data/site.ts`, commit and push.
 4. Create the `ads.txt` file. Put exactly the line Google shows in `public/ads.txt`, for example:
@@ -158,6 +185,8 @@ AdSense checks content and policy. A brand new site with thin pages is often ref
 Content and SEO
 
 - [ ] No old domain is left: `grep -rn "toolnestfree.vercel.app\|pages.dev" src public astro.config.mjs` returns nothing.
+- [ ] No placeholder is left: `grep -rn "toolnest\.example" src wrangler.jsonc` returns nothing after you set the real domain.
+- [ ] The old workers.dev address returns a 301 to the custom domain with the path and query kept.
 - [ ] All 15 tool pages return 200 and show the tool, the article and six FAQs.
 - [ ] Every page has a unique `<title>`, meta description and canonical URL with the live domain.
 - [ ] `sitemap-index.xml` lists all pages and `robots.txt` points at it.

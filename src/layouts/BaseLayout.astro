@@ -52,6 +52,7 @@ const fullJsonLd = [
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    <!-- Verification for the old workers.dev URL-prefix property. Keep for at least 180 days after the domain move. -->
     <meta name="google-site-verification" content="V1HX0qIopfIaXxaVWQfTVoLI3thjzobZILKNmH2o4n0" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     {!noindex && <meta name="robots" content="index, follow, max-image-preview:large" />}
