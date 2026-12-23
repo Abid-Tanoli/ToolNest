@@ -53,3 +53,7 @@ If a file comes out larger than the original, the source was already optimised o
 ## Privacy and metadata
 
 Canvas re-encoding removes EXIF data, including GPS coordinates, camera model and timestamps. That is a privacy win when sharing photos publicly, but it also removes orientation data — our tool draws the image already rotated, so the result looks correct. Files are processed in your browser and are never uploaded, stored or logged.
+
+## Related tools
+
+A smaller image is easier to share or embed. Put photos into one document with the [Image to PDF Converter](/tools/image-to-pdf/), combine files with [Merge PDF](/tools/merge-pdf/), or link to the result from print using the [QR Code Generator](/tools/qr-code-generator/).

@@ -52,3 +52,7 @@ If you only need pages 4–6 of a 200-page report, splitting gives you a small f
 ## Privacy
 
 Splitting uses pdf-lib inside your browser. Files are read into memory, processed and discarded; nothing is uploaded or logged. Financial documents, contracts and medical records can be handled without a third party seeing them.
+
+## Related tools
+
+After splitting, you may want to rebuild the file. Join parts with [Merge PDF](/tools/merge-pdf/), turn photos into pages with the [Image to PDF Converter](/tools/image-to-pdf/), or reduce scan size with the [Image Compressor](/tools/image-compressor/).

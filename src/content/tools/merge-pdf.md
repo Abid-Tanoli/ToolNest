@@ -44,3 +44,7 @@ Name your files with a numeric prefix (01-cover.pdf, 02-contract.pdf) before add
 ## Privacy
 
 PDFs often contain contracts, ID documents and medical records. Here, parsing and merging happen locally with pdf-lib, and the files never leave your device. There is no upload, no storage and no account. Closing the tab clears everything.
+
+## Related tools
+
+Merging is one step in a paper workflow. Pull out single pages first with [Split PDF](/tools/split-pdf/), turn photos of documents into pages with the [Image to PDF Converter](/tools/image-to-pdf/), or shrink large scans with the [Image Compressor](/tools/image-compressor/).

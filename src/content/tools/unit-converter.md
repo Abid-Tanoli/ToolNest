@@ -48,3 +48,7 @@ Use approximations to sanity-check a result. If a converter says your 70 kg suit
 - **Converting temperature differences with the absolute formula.**
 - **Assuming 1 GB equals 1,024 MB in every context.** It depends on the vendor.
 - **Mixing up area and length.** Square feet are not feet; there is no single factor between them.
+
+## Related tools
+
+Converted numbers usually need further maths. Work out a share with the [Percentage Calculator](/tools/percentage-calculator/), estimate repayments with the [EMI Calculator](/tools/emi-calculator/), or count characters in the label text with the [Word & Character Counter](/tools/word-counter/).

@@ -68,3 +68,7 @@ It does not write your content, add photos or build charts. That is deliberate: 
 ## Before you present
 
 Read the deck out loud once. Cut any bullet you do not say. Check that the first slide states the ask, because half the room will only remember that one.
+
+## Related tools
+
+A deck is stronger with a CV or a chart beside it. Build a resume in the [CV Builder](/tools/cv-builder/), chart your figures with the [Graph Generator](/tools/graph-generator/), or trim the speaker notes with the [Word & Character Counter](/tools/word-counter/).

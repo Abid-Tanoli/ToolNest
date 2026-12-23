@@ -44,3 +44,7 @@ If the file needs to be emailed, aim for roughly 200 KB per page. Compress the s
 ## Privacy
 
 Photos of ID cards and receipts are sensitive. This converter embeds images into a PDF in your browser using pdf-lib; nothing is uploaded, stored or logged. The finished file downloads directly to your device.
+
+## Related tools
+
+A finished PDF often needs one more pass. Add or remove pages with [Merge PDF](/tools/merge-pdf/) and [Split PDF](/tools/split-pdf/), or shrink the images first with the [Image Compressor](/tools/image-compressor/).

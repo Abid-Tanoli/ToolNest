@@ -48,3 +48,7 @@ We estimate reading at 200 words per minute, a comfortable pace for general cont
 ## Privacy
 
 Text can contain unpublished work, client details or personal information. This tool processes it in the page and never uploads it, so you can paste confidential drafts without worrying about storage or training data.
+
+## Related tools
+
+After counting, you may need to tidy the text. Change capitals with the [Case Converter](/tools/case-converter/), turn a link into a scannable code with the [QR Code Generator](/tools/qr-code-generator/), or make a strong login for your account with the [Password Generator](/tools/password-generator/).

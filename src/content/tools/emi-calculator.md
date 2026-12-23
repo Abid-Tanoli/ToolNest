@@ -54,3 +54,7 @@ A fixed rate stays the same for the agreed period, so the schedule above is exac
 ## Privacy
 
 Loan amounts are personal. The calculator runs entirely in your browser; the last values you entered are stored only in your own device's localStorage so you can return to them, and you can clear them with the reset button.
+
+## Related tools
+
+A loan is one part of a budget. Compare two rates with the [Percentage Calculator](/tools/percentage-calculator/), check a borrower age limit with the [Age Calculator](/tools/age-calculator/), or convert a fee into another unit with the [Unit Converter](/tools/unit-converter/).

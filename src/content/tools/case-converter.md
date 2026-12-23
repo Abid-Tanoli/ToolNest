@@ -59,3 +59,7 @@ Line breaks and spacing are preserved, so lists and addresses stay intact.
 ## Privacy
 
 Text stays in your browser. Nothing is uploaded, stored or used for training. That makes the tool safe for client copy, unpublished drafts and internal documents.
+
+## Related tools
+
+Fixed text still needs a final check. Count words and characters with the [Word & Character Counter](/tools/word-counter/), protect the account you are writing to with the [Password Generator](/tools/password-generator/), or share a link to the page with the [QR Code Generator](/tools/qr-code-generator/).

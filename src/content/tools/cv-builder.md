@@ -67,3 +67,7 @@ Tailor the headline, profile and first two bullets of your most recent role for 
 - **Unexplained gaps.** A one-line note is enough: "Career break, 2023 — family care."
 - **Too many fonts.** One family, two weights, three sizes is plenty.
 - **Skills you cannot discuss.** Everything listed is fair game for an interview question.
+
+## Related tools
+
+Finish the application with a few more tools. Add a cover letter and CV to one file with [Merge PDF](/tools/merge-pdf/), check a role description fits a limit with the [Word & Character Counter](/tools/word-counter/), or fix the heading style with the [Case Converter](/tools/case-converter/).

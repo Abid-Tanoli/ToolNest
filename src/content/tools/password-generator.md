@@ -49,3 +49,7 @@ For accounts you must type by hand — a laptop login, a password manager master
 ## Privacy
 
 Generation happens locally with `crypto.getRandomValues`, the same API used for encryption keys. Nothing is logged, stored or sent to a server. If you refresh the page, the password is gone — copy it before you leave, or save it in your manager.
+
+## Related tools
+
+A strong password needs a safe way to reach your accounts. Share a login link with the [QR Code Generator](/tools/qr-code-generator/), clean up a written note with the [Case Converter](/tools/case-converter/), or check a recovery phrase length with the [Word & Character Counter](/tools/word-counter/).

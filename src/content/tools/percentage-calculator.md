@@ -55,3 +55,7 @@ To find the original price after a discount, divide instead of subtract: if a 30
 ## When to use this tool
 
 Use it for shopping discounts, tip calculation, tax checks, grade conversions, salary increases, budget shares and quick business maths. The calculations happen in your browser, so no numbers are sent anywhere.
+
+## Related tools
+
+Percentages come up in money and measurements. Estimate a monthly payment with the [EMI Calculator](/tools/emi-calculator/), convert the unit you are pricing with the [Unit Converter](/tools/unit-converter/), or check a date-based milestone with the [Age Calculator](/tools/age-calculator/).

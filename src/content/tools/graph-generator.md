@@ -43,3 +43,7 @@ Both formats use a plain system font so they open correctly on any computer, and
 ## When a chart is the wrong choice
 
 Charts explain a comparison or a trend. They are poor at communicating an exact number, and they are worse than a table when the reader needs to look up one row. If the message is "revenue rose 12% in Q3", write that sentence and put the chart beside it as support.
+
+## Related tools
+
+Charts tell a story, numbers support it. Work out the percentage change with the [Percentage Calculator](/tools/percentage-calculator/), label the slide with the [Word & Character Counter](/tools/word-counter/), or convert axis values with the [Unit Converter](/tools/unit-converter/).

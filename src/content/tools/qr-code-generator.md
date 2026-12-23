@@ -47,3 +47,7 @@ Dark code on a light background scans best. Inverted codes (light on dark) fail 
 ## Privacy
 
 Content is encoded in your browser. We do not log which links you generate, and there is no account or scan tracking. If you need scan analytics, use a reputable dynamic provider and understand that its codes depend on that service staying online.
+
+## Related tools
+
+A QR code is only as safe as its destination. Protect the page behind it with the [Password Generator](/tools/password-generator/), shorten the wording of your poster with the [Word & Character Counter](/tools/word-counter/), or fix the label text with the [Case Converter](/tools/case-converter/).

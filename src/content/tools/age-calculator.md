@@ -43,3 +43,7 @@ If you were born on 29 February, a non-leap year has no matching date. The calcu
 ## Privacy note
 
 Your date of birth is sensitive. This tool never sends it anywhere: the comparison happens in JavaScript on your device and the values disappear when you close the tab. There is no account, no history and no analytics event containing the date.
+
+## Related tools
+
+Dates often sit next to other numbers. Check a share or a discount with the [Percentage Calculator](/tools/percentage-calculator/), estimate a monthly loan payment with the [EMI Calculator](/tools/emi-calculator/), or count words before you copy a date into a form with the [Word & Character Counter](/tools/word-counter/).
