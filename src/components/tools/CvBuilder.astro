@@ -42,7 +42,7 @@ import { cvTemplates } from '../../data/cv-templates';
     </div>
     <div
       id="cv-templates"
-      class="mt-3 grid max-h-[420px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+      class="mt-3 grid max-h-[580px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
     ></div>
     <p id="cv-template-empty" class="mt-3 hidden text-xs text-slate-500 dark:text-slate-400">
       No template matches your filter. Clear the search or pick "All styles".
@@ -95,9 +95,37 @@ import { cvTemplates } from '../../data/cv-templates';
               class="sr-only"
             />
           </label>
+          <button
+            type="button"
+            id="cv-paste-toggle"
+            class="btn-secondary px-3 py-1.5 text-xs"
+            aria-expanded="false"
+            aria-controls="cv-paste-panel"
+          >
+            <Icon name="clipboard" class="size-4" />
+            Paste CV text
+          </button>
           <span class="text-xs text-slate-500 dark:text-slate-400">
-            PDF, DOCX or TXT · read in your browser only
+            PDF, DOCX, TXT or pasted text · read in your browser only
           </span>
+        </div>
+        <div id="cv-paste-panel" class="mt-3" hidden>
+          <label for="cv-paste-text" class="field-label">Paste your CV text</label>
+          <textarea
+            id="cv-paste-text"
+            rows="8"
+            class="input resize-y text-sm"
+            placeholder="Paste your LinkedIn profile, CV from an old website, or any CV text here."
+          ></textarea>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" id="cv-paste-apply" class="btn-primary px-3 py-1.5 text-xs">
+              Autofill from text
+            </button>
+            <button type="button" id="cv-paste-clear" class="btn-ghost px-2 py-1 text-xs">Clear text</button>
+            <span class="text-xs text-slate-500 dark:text-slate-400">
+              Headings like Experience, Education and Skills help the autofill. Press Ctrl + Enter to apply.
+            </span>
+          </div>
         </div>
         <p
           id="cv-upload-status"
@@ -265,198 +293,337 @@ import { cvTemplates } from '../../data/cv-templates';
     outline-offset: 2px;
   }
 
-  /* Small template thumbnails in the picker. Each layout class moves the
-     skeleton parts to match the real sheet. */
+  /* Template thumbnails in the picker: real miniature CVs with sample text.
+     Container units keep them crisp at any column width. */
   .cv-thumb {
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 210 / 280;
+    aspect-ratio: 210 / 297;
     overflow: hidden;
     border-radius: 6px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.1);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+    container-type: inline-size;
   }
   .dark .cv-thumb {
     border-color: #475569;
   }
-  .cv-thumb i {
+  .cv-mini {
     position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 3.05cqw;
+    line-height: 1.32;
+    text-align: left;
+  }
+  .cv-mini.cm-serif {
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .cv-mini.cm-grotesk {
+    font-family: 'Segoe UI', Tahoma, Verdana, Arial, sans-serif;
+    letter-spacing: -0.005em;
+  }
+  .cm-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 2.2cqw;
+    padding: 6.5cqw 8cqw;
+  }
+  .cm-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 3cqw;
+  }
+  .cm-id {
+    min-width: 0;
+  }
+  .cm-name {
     display: block;
-    border-radius: 2px;
+    font-size: 6.4cqw;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: var(--a);
   }
-  .cv-thumb .t-head {
-    left: 10%;
-    top: 10%;
-    width: 44%;
-    height: 4.5%;
-    background: var(--a);
+  .cm-role {
+    display: block;
+    margin-top: 0.4cqw;
+    font-size: 3.4cqw;
+    color: #4b5563;
   }
-  .cv-thumb .t-sub {
-    left: 10%;
-    top: 17%;
-    width: 58%;
-    height: 2.6%;
-    background: #cbd5e1;
+  .cm-contact {
+    display: block;
+    margin-top: 1.2cqw;
+    font-size: 2.85cqw;
+    color: #6b7280;
   }
-  .cv-thumb .t-b1 {
-    left: 10%;
-    top: 30%;
-    width: 80%;
-    height: 15%;
-    background: #eef2f6;
+  .cm-sec {
+    display: block;
   }
-  .cv-thumb .t-b2 {
-    left: 10%;
-    top: 49%;
-    width: 80%;
-    height: 15%;
-    background: #eef2f6;
+  .cm-h {
+    display: block;
+    margin-bottom: 1.2cqw;
+    font-size: 3.05cqw;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--a);
   }
-  .cv-thumb .t-b3 {
-    left: 10%;
-    top: 68%;
-    width: 80%;
-    height: 13%;
-    background: #eef2f6;
+  .cm-h-line .cm-h {
+    padding-bottom: 0.7cqw;
+    border-bottom: 0.35cqw solid color-mix(in srgb, var(--a) 35%, #e5e7eb);
   }
-  .cv-thumb .t-photo {
-    right: 9%;
-    top: 9%;
-    width: 20%;
-    aspect-ratio: 1;
+  .cm-h-pill .cm-h {
+    display: inline-block;
+    padding: 0.6cqw 2.2cqw;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--a) 13%, #ffffff);
+  }
+  .cm-h-caps .cm-h {
+    letter-spacing: 0.16em;
+  }
+  .cm-item {
+    display: block;
+    margin-bottom: 1.5cqw;
+  }
+  .cm-item:last-child {
+    margin-bottom: 0;
+  }
+  .cm-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2cqw;
+  }
+  .cm-strong {
+    display: block;
+    font-size: 3.15cqw;
+    font-weight: 700;
+  }
+  .cm-muted {
+    display: block;
+    font-size: 2.95cqw;
+    color: #4b5563;
+  }
+  .cm-period {
+    font-size: 2.75cqw;
+    color: #6b7280;
+    white-space: nowrap;
+  }
+  .cm-ul {
+    display: block;
+    margin-top: 0.6cqw;
+  }
+  .cm-li {
+    position: relative;
+    display: block;
+    padding-left: 2.3cqw;
+    font-size: 2.9cqw;
+    color: #374151;
+  }
+  .cm-li::before {
+    content: '•';
+    position: absolute;
+    left: 0.4cqw;
+    color: var(--a);
+  }
+  .cm-p {
+    display: block;
+    font-size: 2.95cqw;
+    color: #374151;
+  }
+  .cm-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9cqw;
+  }
+  .cm-skills > span {
+    display: inline-block;
+    padding: 0.45cqw 1.7cqw;
+    border-radius: 0.9cqw;
+    background: color-mix(in srgb, var(--a) 10%, #f3f4f6);
+    font-size: 2.8cqw;
+  }
+  .cm-clist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8cqw;
+    font-size: 2.75cqw;
+    color: #374151;
+    overflow-wrap: anywhere;
+  }
+  .cm-photo {
+    display: block;
+    width: 15cqw;
+    height: 15cqw;
+    flex-shrink: 0;
     border-radius: 50%;
-    background: #cbd5e1;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--a);
+    border: 0.5cqw solid color-mix(in srgb, var(--a) 35%, #ffffff);
+    background:
+      radial-gradient(circle at 50% 32%, #ffffff 0 17%, transparent 18%),
+      radial-gradient(ellipse at 50% 96%, #ffffff 0 40%, transparent 41%),
+      color-mix(in srgb, var(--a) 30%, #cbd5e1);
   }
-  .cv-thumb-band::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 24%;
+
+  /* Band layout: coloured header strip. */
+  .cv-mini-band .cm-band {
+    display: block;
+    flex-shrink: 0;
+    padding: 6cqw 8cqw 5.5cqw;
     background: var(--a);
+    color: #ffffff;
   }
-  .cv-thumb-band .t-head {
-    top: 7%;
-    width: 40%;
-    background: rgba(255, 255, 255, 0.95);
+  .cv-mini-band .cm-name {
+    color: #ffffff;
   }
-  .cv-thumb-band .t-sub {
-    top: 14%;
-    width: 50%;
-    background: rgba(255, 255, 255, 0.6);
+  .cv-mini-band .cm-role {
+    color: rgba(255, 255, 255, 0.88);
   }
-  .cv-thumb-band .t-photo {
-    top: 5%;
-    right: 8%;
-    width: 16%;
-    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  .cv-mini-band .cm-contact {
+    color: rgba(255, 255, 255, 0.78);
   }
-  .cv-thumb-band .t-b1 {
-    top: 33%;
+  .cv-mini-band .cm-photo {
+    width: 14cqw;
+    height: 14cqw;
+    border-radius: 22%;
+    border-color: rgba(255, 255, 255, 0.6);
   }
-  .cv-thumb-centered .t-head {
-    left: 28%;
-    top: 31%;
-    width: 44%;
+  .cv-mini-band .cm-body {
+    padding: 4.5cqw 8cqw 6cqw;
   }
-  .cv-thumb-centered .t-sub {
-    left: 30%;
-    top: 38%;
-    width: 40%;
+
+  /* Centered layout: photo, name and contact in the middle. */
+  .cv-mini-centered .cm-head {
+    flex-direction: column;
+    align-items: center;
+    gap: 1cqw;
+    text-align: center;
   }
-  .cv-thumb-centered .t-b1 {
-    top: 49%;
+  .cv-mini-centered .cm-photo {
+    order: -1;
+    width: 16cqw;
+    height: 16cqw;
+    margin: 0 auto 0.6cqw;
   }
-  .cv-thumb-centered .t-b2 {
-    top: 66%;
+  .cv-mini-centered .cm-name {
+    font-size: 6.2cqw;
   }
-  .cv-thumb-centered .t-b3 {
-    top: 81%;
-    height: 11%;
+
+  /* Two-column layouts: header on top, then aside + main. */
+  .cv-mini-side-left .cm-head,
+  .cv-mini-side-right .cm-head {
+    padding: 6.5cqw 8cqw 3.5cqw;
   }
-  .cv-thumb-centered .t-photo {
-    left: 50%;
-    right: auto;
-    top: 7%;
-    width: 20%;
-    margin-left: -10%;
+  .cv-mini-side-left .cm-cols,
+  .cv-mini-side-right .cm-cols {
+    display: flex;
+    flex: 1;
+    min-height: 0;
   }
-  .cv-thumb-side-left::before,
-  .cv-thumb-side-right::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 32%;
-    background: color-mix(in srgb, var(--a) 16%, #ffffff);
+  .cm-aside {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 2.4cqw;
   }
-  .cv-thumb-side-left::before {
-    left: 0;
+  .cm-main {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2.2cqw;
+    padding: 0 8cqw 6cqw 4cqw;
   }
-  .cv-thumb-side-right::before {
-    right: 0;
+  .cv-mini-side-left .cm-aside {
+    width: 33cqw;
+    padding: 0 3.2cqw 6cqw 8cqw;
+    border-right: 0.3cqw solid #e5e7eb;
   }
-  .cv-thumb-side-left :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
-    left: 40%;
-    width: 52%;
+  .cv-mini-side-right .cm-aside {
+    order: 2;
+    width: 33cqw;
+    padding: 0 8cqw 6cqw 3.2cqw;
+    border-left: 0.3cqw solid #e5e7eb;
   }
-  .cv-thumb-side-right :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
-    left: 10%;
-    width: 52%;
+  .cv-mini-side-right .cm-main {
+    padding: 0 4cqw 6cqw 8cqw;
   }
-  .cv-thumb-side-left .t-photo {
-    left: 6%;
-    right: auto;
-    top: 8%;
-    width: 20%;
-    border-radius: 8px;
+  .cm-aside .cm-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 16%;
   }
-  .cv-thumb-side-right .t-photo {
-    right: 6%;
-    top: 8%;
-    width: 20%;
-    border-radius: 8px;
+
+  /* Sidebar layout: full-height colour column on the left. */
+  .cv-mini-sidebar {
+    display: block;
   }
-  .cv-thumb-sidebar::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 34%;
+  .cv-mini-sidebar .cm-cols {
+    display: flex;
+    height: 100%;
+  }
+  .cv-mini-sidebar .cm-aside {
+    width: 35cqw;
+    padding: 6cqw 4.5cqw;
     background: var(--a);
+    color: #ffffff;
   }
-  .cv-thumb-sidebar :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
-    left: 42%;
-    width: 50%;
+  .cv-mini-sidebar .cm-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-color: rgba(255, 255, 255, 0.55);
+    background:
+      radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.85) 0 17%, transparent 18%),
+      radial-gradient(ellipse at 50% 96%, rgba(255, 255, 255, 0.85) 0 40%, transparent 41%),
+      rgba(255, 255, 255, 0.22);
   }
-  .cv-thumb-sidebar .t-photo {
-    left: 7%;
-    right: auto;
-    top: 7%;
-    width: 20%;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+  .cv-mini-sidebar .cm-aside .cm-h {
+    color: rgba(255, 255, 255, 0.75);
+    border-color: rgba(255, 255, 255, 0.35);
   }
-  .cv-thumb-timeline::before {
+  .cv-mini-sidebar .cm-h-pill .cm-h {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .cv-mini-sidebar .cm-clist {
+    color: rgba(255, 255, 255, 0.92);
+  }
+  .cv-mini-sidebar .cm-skills > span {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+  .cv-mini-sidebar .cm-main {
+    padding: 7cqw 7cqw 6cqw 5.5cqw;
+  }
+
+  /* Timeline layout: line and dot beside each entry. */
+  .cv-mini-timeline .cm-item {
+    position: relative;
+    margin-left: 1cqw;
+    padding-left: 3.6cqw;
+    border-left: 0.55cqw solid color-mix(in srgb, var(--a) 30%, #e5e7eb);
+  }
+  .cv-mini-timeline .cm-item::before {
     content: '';
     position: absolute;
-    left: 13%;
-    top: 30%;
-    bottom: 10%;
-    width: 2px;
-    background: color-mix(in srgb, var(--a) 35%, #e2e8f0);
-  }
-  .cv-thumb-timeline :is(.t-head, .t-sub, .t-b1, .t-b2, .t-b3) {
-    left: 20%;
-    width: 70%;
-  }
-  .cv-thumb-timeline .t-head {
-    width: 44%;
-  }
-  .cv-thumb-timeline .t-sub {
-    width: 52%;
+    left: -1.3cqw;
+    top: 0.9cqw;
+    width: 2.1cqw;
+    height: 2.1cqw;
+    border-radius: 50%;
+    background: var(--a);
   }
 
   .cv-sheet {
@@ -588,8 +755,12 @@ import { cvTemplates } from '../../data/cv-templates';
     border-right: 1px solid #e5e7eb;
   }
   .cv-layout-side-right .cv-aside {
+    order: 2;
     padding-left: 20px;
     border-left: 1px solid #e5e7eb;
+  }
+  .cv-layout-side-right .cv-main {
+    order: 1;
   }
   .cv-main {
     flex: 1;
@@ -836,6 +1007,72 @@ import { cvTemplates } from '../../data/cv-templates';
       box-shadow: none !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+    }
+    /* Keep headings, roles, bullets and skill chips whole across pages. */
+    #cv-sheet .cv-h {
+      break-after: avoid;
+      break-inside: avoid;
+      page-break-after: avoid;
+      page-break-inside: avoid;
+    }
+    #cv-sheet .cv-item,
+    #cv-sheet .cv-item-head,
+    #cv-sheet .cv-header,
+    #cv-sheet .cv-band,
+    #cv-sheet .cv-photo,
+    #cv-sheet .cv-ul li,
+    #cv-sheet .cv-skills li,
+    #cv-sheet .cv-contact-inline,
+    #cv-sheet .cv-contact li {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    #cv-sheet .cv-item-head {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    /* Keep the Skills heading with its chips, but allow a break before the
+       heading when the whole block does not fit on the page. */
+    #cv-sheet .cv-skills {
+      break-before: avoid;
+      page-break-before: avoid;
+    }
+    /* Two-column layouts: a floated aside lets the main column paginate,
+       while flex columns get pushed whole onto page 2. */
+    #cv-sheet.cv-layout-side-left .cv-columns,
+    #cv-sheet.cv-layout-side-right .cv-columns {
+      display: block;
+    }
+    #cv-sheet.cv-layout-side-left .cv-main,
+    #cv-sheet.cv-layout-side-right .cv-main {
+      display: flow-root;
+    }
+    #cv-sheet.cv-layout-side-left .cv-columns::after,
+    #cv-sheet.cv-layout-side-right .cv-columns::after {
+      content: '';
+      display: block;
+      clear: both;
+    }
+    #cv-sheet.cv-layout-side-left .cv-aside {
+      float: left;
+      margin-right: var(--cv-gap, 24px);
+    }
+    #cv-sheet.cv-layout-side-right .cv-aside {
+      float: right;
+      margin-left: var(--cv-gap, 24px);
+    }
+    /* The full-height sidebar colour must reach the bottom of every printed
+       page, so paint it on the page background and let the sheet stay clear. */
+    body:has(#cv-sheet.cv-layout-sidebar) {
+      background: linear-gradient(
+        to right,
+        var(--cv-accent, #0f172a) 0 236px,
+        #ffffff 236px
+      ) !important;
+    }
+    #cv-sheet.cv-layout-sidebar,
+    #cv-sheet.cv-layout-sidebar .cv-aside {
+      background: transparent !important;
     }
     /* Drop everything except the sheet and the wrappers holding it, so hidden
        form/article content cannot add blank pages. The sheet stays in normal

@@ -10,6 +10,7 @@ export const SITE = {
   url: `https://${DOMAIN}`,
   email: 'visionaryabidi@gmail.com',
   tagline: 'Free online tools that respect your privacy',
+  alternateName: 'toolnestfree',
   description:
     'Free, fast online tools that run entirely in your browser. Compress images, merge PDFs, calculate age or EMI, generate QR codes and more — no signup, no uploads.',
   // Optional: set your GA4 measurement ID and AdSense client id after approval.

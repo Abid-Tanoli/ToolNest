@@ -89,6 +89,11 @@ if (root) {
   const photoHint = el<HTMLElement>('#cv-photo-hint', root);
   const uploadInput = el<HTMLInputElement>('#cv-upload', root);
   const uploadStatus = el<HTMLElement>('#cv-upload-status', root);
+  const pasteToggle = el<HTMLButtonElement>('#cv-paste-toggle', root);
+  const pastePanel = el<HTMLElement>('#cv-paste-panel', root);
+  const pasteText = el<HTMLTextAreaElement>('#cv-paste-text', root);
+  const pasteApply = el<HTMLButtonElement>('#cv-paste-apply', root);
+  const pasteClear = el<HTMLButtonElement>('#cv-paste-clear', root);
   const experienceList = el<HTMLElement>('#cv-experience-list', root);
   const educationList = el<HTMLElement>('#cv-education-list', root);
   const savedNote = el<HTMLElement>('#cv-saved', root);
@@ -248,14 +253,13 @@ if (root) {
     } else if (template.layout === 'side-left' || template.layout === 'side-right') {
       const header = renderHeader(cv, '', true);
       const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv)}${skillsBlock()}</aside>`;
-      body = `${header}<div class="cv-columns">${template.layout === 'side-left' ? aside : ''}<div class="cv-main">${main}</div>${
-        template.layout === 'side-right' ? aside : ''
-      }</div>`;
+      body = `${header}<div class="cv-columns">${aside}<div class="cv-main">${main}</div></div>`;
     } else {
       const header = renderHeader(cv, photoHtml, true);
       body = `${header}<div class="cv-main">${main}${skillsBlock()}</div>`;
     }
 
+    document.documentElement.style.setProperty('--cv-accent', activeAccent());
     sheet.style.setProperty('--cv-accent', activeAccent());
     sheet.className = sheetClass();
     sheet.innerHTML = body;
@@ -498,6 +502,82 @@ if (root) {
 
   // ---- Templates, colour theme and photo -----------------------------------
 
+  // Sample content for the template thumbnails, so each preview looks like a
+  // real CV page instead of grey placeholder bars.
+  const MINI_CV = {
+    name: 'Ayesha Khan',
+    role: 'Product Designer',
+    contact: 'ayesha@mail.com · +92 300 1234567 · Karachi',
+    contacts: ['ayesha@mail.com', '+92 300 1234567', 'Karachi, PK', 'ayeshakhan.design'],
+    summary:
+      'Product designer with four years of experience building mobile and web apps for fintech and education teams.',
+    skills: ['Figma', 'Research', 'UI Design', 'HTML/CSS'],
+    jobs: [
+      {
+        role: 'Product Designer',
+        company: 'Northstar Labs',
+        period: '2022 — Now',
+        bullets: ['Redesigned onboarding and lifted activation by 23%.', 'Built a 60-component design system.'],
+      },
+      {
+        role: 'Junior Designer',
+        company: 'Trellis Studio',
+        period: '2020 — 2022',
+        bullets: ['Delivered 18 client websites end to end.'],
+      },
+    ],
+    education: { degree: 'BSc Computer Science', school: 'University of Karachi', period: '2016 — 2020' },
+  };
+
+  function templateThumbHtml(item: CvTemplate): string {
+    const photo = item.photo ? '<span class="cm-photo"></span>' : '';
+    const section = (title: string, inner: string) =>
+      `<span class="cm-sec"><span class="cm-h">${title}</span>${inner}</span>`;
+    const summary = section('Profile', `<span class="cm-p">${MINI_CV.summary}</span>`);
+    const jobs = section(
+      'Experience',
+      MINI_CV.jobs
+        .map(
+          (job) => `<span class="cm-item">
+            <span class="cm-row"><span><span class="cm-strong">${job.role}</span><span class="cm-muted">${job.company}</span></span><span class="cm-period">${job.period}</span></span>
+            <span class="cm-ul">${job.bullets.map((line) => `<span class="cm-li">${line}</span>`).join('')}</span>
+          </span>`,
+        )
+        .join(''),
+    );
+    const edu = section(
+      'Education',
+      `<span class="cm-item"><span class="cm-row"><span><span class="cm-strong">${MINI_CV.education.degree}</span><span class="cm-muted">${MINI_CV.education.school}</span></span><span class="cm-period">${MINI_CV.education.period}</span></span></span>`,
+    );
+    const skills = section(
+      'Skills',
+      `<span class="cm-skills">${MINI_CV.skills.map((skill) => `<span>${skill}</span>`).join('')}</span>`,
+    );
+    const contactBlock = section(
+      'Contact',
+      `<span class="cm-clist">${MINI_CV.contacts.map((line) => `<span>${line}</span>`).join('')}</span>`,
+    );
+    const head = (withContact: boolean, withPhoto: boolean) =>
+      `<span class="cm-head"><span class="cm-id"><span class="cm-name">${MINI_CV.name}</span><span class="cm-role">${MINI_CV.role}</span>${
+        withContact ? `<span class="cm-contact">${MINI_CV.contact}</span>` : ''
+      }</span>${withPhoto ? photo : ''}</span>`;
+
+    let body: string;
+    if (item.layout === 'band') {
+      body = `<span class="cm-band">${head(true, true)}</span><span class="cm-body">${summary}${jobs}${edu}${skills}</span>`;
+    } else if (item.layout === 'centered') {
+      body = `<span class="cm-body">${head(true, true)}${summary}${jobs}${edu}${skills}</span>`;
+    } else if (item.layout === 'sidebar') {
+      body = `<span class="cm-cols"><span class="cm-aside">${photo}${contactBlock}${skills}</span><span class="cm-main">${head(false, false)}${summary}${jobs}${edu}</span></span>`;
+    } else if (item.layout === 'side-left' || item.layout === 'side-right') {
+      body = `${head(true, false)}<span class="cm-cols"><span class="cm-aside">${photo}${contactBlock}${skills}</span><span class="cm-main">${summary}${jobs}${edu}</span></span>`;
+    } else {
+      body = `<span class="cm-body">${head(true, true)}${summary}${jobs}${edu}${skills}</span>`;
+    }
+
+    return `<span class="cv-mini cv-mini-${item.layout} cm-${item.font} cm-h-${item.heading}" style="--a:${item.accent}" aria-hidden="true">${body}</span>`;
+  }
+
   function templateCardHtml(item: CvTemplate): string {
     const pressed = item.id === template.id;
     return `<button
@@ -507,10 +587,7 @@ if (root) {
       title="${escapeHtml(item.description)}"
       class="cv-template-btn group rounded-xl p-1.5 text-left ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-500 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40"
     >
-      <span class="cv-thumb cv-thumb-${item.layout}${item.photo ? ' has-photo' : ''}" style="--a:${item.accent}" aria-hidden="true">
-        <i class="t-head"></i><i class="t-sub"></i><i class="t-b1"></i><i class="t-b2"></i><i class="t-b3"></i>
-        ${item.photo ? '<i class="t-photo"></i>' : ''}
-      </span>
+      <span class="cv-thumb">${templateThumbHtml(item)}</span>
       <span class="mt-1.5 block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.name)}</span>
       <span class="block text-[10px] text-slate-500 dark:text-slate-400">${item.photo ? 'Photo' : 'No photo'} · ${cvCategoryLabels[item.category]}</span>
     </button>`;
@@ -629,13 +706,10 @@ if (root) {
     let filled = 0;
     const textKeys = ['name', 'headline', 'email', 'phone', 'location', 'website', 'summary', 'skills'] as const;
     for (const key of textKeys) {
-      const value = parsed[key];
-      if (!value) continue;
+      const value = parsed[key] ?? '';
+      if (value) filled += 1;
       const input = field(key);
-      if (input) {
-        input.value = value;
-        filled += 1;
-      }
+      if (input) input.value = value;
     }
     if (parsed.experience?.length) {
       experience = parsed.experience.map((item) => ({
@@ -645,6 +719,8 @@ if (root) {
         bullets: item.bullets ?? '',
       }));
       filled += 1;
+    } else {
+      experience = [];
     }
     if (parsed.education?.length) {
       education = parsed.education.map((item) => ({
@@ -653,6 +729,8 @@ if (root) {
         period: item.period ?? '',
       }));
       filled += 1;
+    } else {
+      education = [];
     }
     return filled;
   }
@@ -764,6 +842,55 @@ if (root) {
       uploadInput.disabled = false;
       uploadInput.value = '';
     }
+  });
+
+  // ---- Paste CV text (LinkedIn, old website, any plain text) --------------
+
+  pasteToggle.addEventListener('click', () => {
+    const open = pastePanel.hidden;
+    pastePanel.hidden = !open;
+    pasteToggle.setAttribute('aria-expanded', String(open));
+    if (open) pasteText.focus();
+  });
+
+  function applyPastedText(): void {
+    const text = pasteText.value.trim();
+    if (!text) {
+      setUploadStatus('Paste your CV text first, then press Autofill from text.', 'error');
+      return;
+    }
+    try {
+      const parsed = parseCvText(text);
+      const filled = applyParsed(parsed);
+      if (!filled) throw new Error('No details found');
+      renderEditors();
+      render();
+      saveDraft();
+      setUploadStatus(
+        `Filled ${filled} part${filled === 1 ? '' : 's'} from your pasted text. Check every field before you download.`,
+        'ok',
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message === 'No details found'
+          ? 'Could not find a name, email or sections in that text. Fill the form by hand, or paste a fuller copy of your CV.'
+          : 'Could not read that text. Try again, or fill the form by hand.';
+      setUploadStatus(message, 'error');
+    }
+  }
+
+  pasteApply.addEventListener('click', applyPastedText);
+
+  pasteText.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      applyPastedText();
+    }
+  });
+
+  pasteClear.addEventListener('click', () => {
+    pasteText.value = '';
+    pasteText.focus();
   });
 
   el<HTMLButtonElement>('#cv-add-role', root).addEventListener('click', () => {

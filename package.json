@@ -13,6 +13,7 @@
     "test:redact-secret": "node scripts/redact-secret-test.mjs",
     "test:camelrun-mock": "node scripts/camelrun-mock-test.mjs",
     "test:cf-status-mock": "node scripts/cf-status-mock-test.mjs",
+    "test:cv-import": "node scripts/cv-import-test.mjs",
     "astro": "astro"
   },
   "dependencies": {
