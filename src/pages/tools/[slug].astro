@@ -5,6 +5,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FAQ from '../../components/FAQ.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import ToolCard from '../../components/ToolCard.astro';
+import GuideLinks from '../../components/GuideLinks.astro';
 import Icon from '../../components/Icon.astro';
 
 import AgeCalculator from '../../components/tools/AgeCalculator.astro';
@@ -57,6 +58,12 @@ const category = getCategory(tool.category);
 const related = relatedTools(tool);
 const moreInCategory = tools.filter((t) => t.category === tool.category && t.slug !== tool.slug);
 const Widget = widgets[tool.component];
+
+const blogPosts = await getCollection('blog');
+const toolLink = `/tools/${tool.slug}/`;
+const guides = blogPosts
+  .filter((post) => post.data.relatedTools.includes(tool.slug) || (post.body ?? '').includes(toolLink))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
 const articles = await getCollection('tools');
 const entry = articles.find((article) => article.id === tool.slug);
@@ -176,6 +183,8 @@ const jsonLd: Record<string, unknown>[] = [
           {related.map((item) => <ToolCard tool={item} />)}
         </div>
       </section>
+
+      <GuideLinks guides={guides} title={`Guides for ${tool.name}`} id="tool-guides" />
 
       {
         moreInCategory.length > 0 && (
