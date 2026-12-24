@@ -8,3 +8,5 @@ dist/
 *.log
 .cf-token
 !.env.example
+/freebuff-sites-build/
+.indexnow-state.json

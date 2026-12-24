@@ -14,6 +14,7 @@
     "test:camelrun-mock": "node scripts/camelrun-mock-test.mjs",
     "test:cf-status-mock": "node scripts/cf-status-mock-test.mjs",
     "test:cv-import": "node scripts/cv-import-test.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "astro": "astro"
   },
   "dependencies": {
@@ -32,7 +33,8 @@
     "@astrojs/check": "^0.9.12",
     "@types/qrcode": "^1.5.5",
     "typescript": "^5.8.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "wrangler": "4.148.0"
   },
   "overrides": {
     "@astrojs/astro2tsx": "0.1.5"
