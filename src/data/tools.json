@@ -4,8 +4,8 @@
     "name": "Age Calculator",
     "category": "calculators",
     "shortDescription": "Find your exact age in years, months and days, plus your next birthday.",
-    "seoTitle": "Age Calculator - Exact Age in Years, Months & Days",
-    "seoDescription": "Calculate your exact age from your date of birth. Get total days lived, next birthday countdown and the weekday you were born. Free and private.",
+    "seoTitle": "Age Calculator - Exact Age From Date of Birth",
+    "seoDescription": "Calculate your exact age from your date of birth in years, months and days. See total days lived and your next birthday. Free, no signup.",
     "keywords": [
       "age calculator",
       "date of birth calculator",
@@ -47,15 +47,15 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "word-counter",
     "name": "Word & Character Counter",
     "category": "text",
     "shortDescription": "Count words, characters, sentences and reading time as you type.",
-    "seoTitle": "Word Counter - Count Words, Characters & Reading Time",
-    "seoDescription": "Free online word and character counter. See words, characters with and without spaces, sentences, paragraphs and estimated reading time instantly.",
+    "seoTitle": "Word Counter - Count Words & Characters Online",
+    "seoDescription": "Count words and characters instantly as you type. See characters with and without spaces, sentences and reading time. Free, private, no signup.",
     "keywords": [
       "word counter",
       "character counter",
@@ -97,7 +97,7 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "qr-code-generator",
@@ -105,7 +105,7 @@
     "category": "developer",
     "shortDescription": "Create custom QR codes for links, text and Wi-Fi and download as PNG or SVG.",
     "seoTitle": "Free QR Code Generator - PNG & SVG, No Signup",
-    "seoDescription": "Generate QR codes for URLs, text or Wi-Fi networks. Choose size and colours, then download a crisp PNG or vector SVG. No account, no watermark.",
+    "seoDescription": "Create a free QR code for a link, text or Wi-Fi. Pick size and colours and download a crisp PNG or SVG. No signup, no watermark, no expiry.",
     "keywords": [
       "qr code generator",
       "free qr code",
@@ -147,15 +147,15 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "image-compressor",
     "name": "Image Compressor",
     "category": "image",
     "shortDescription": "Shrink JPG, PNG and WebP images without sending them to a server.",
-    "seoTitle": "Image Compressor - Reduce JPG, PNG & WebP Size Free",
-    "seoDescription": "Compress images up to 90% smaller right in your browser. Batch support, quality control and ZIP download. Your files never leave your device.",
+    "seoTitle": "Image Compressor - Compress JPG, PNG & WebP Free",
+    "seoDescription": "Compress JPG, PNG or WebP images up to 90% smaller in your browser. Batch compress, set quality and download a ZIP. Files stay on your device.",
     "keywords": [
       "image compressor",
       "compress image online",
@@ -197,15 +197,15 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "unit-converter",
     "name": "Unit Converter",
     "category": "converters",
     "shortDescription": "Convert length, weight, temperature, area, volume, speed and data units.",
-    "seoTitle": "Unit Converter - Length, Weight, Temperature & More",
-    "seoDescription": "Convert between metric and imperial units instantly: cm to inches, kg to lb, Celsius to Fahrenheit, litres to gallons and more. Free and offline-friendly.",
+    "seoTitle": "Unit Converter - cm to Inches, kg to lbs & More",
+    "seoDescription": "Convert cm to inches, kg to lbs, Celsius to Fahrenheit and more. Length, weight, temperature, area, volume, speed and data units, instantly.",
     "keywords": [
       "unit converter",
       "cm to inches",
@@ -247,15 +247,15 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "emi-calculator",
     "name": "EMI & Loan Calculator",
     "category": "calculators",
     "shortDescription": "Work out monthly EMI, total interest and a full amortisation schedule.",
-    "seoTitle": "EMI Calculator - Loan Payment, Interest & Schedule",
-    "seoDescription": "Calculate monthly loan instalments for home, car or personal loans. See total interest, total payment and an amortisation table with a visual breakdown.",
+    "seoTitle": "EMI Calculator - Loan EMI, Interest & Schedule",
+    "seoDescription": "Calculate your monthly EMI for a home, car or personal loan. See total interest, total payment and a full repayment schedule. Free, no signup.",
     "keywords": [
       "emi calculator",
       "loan calculator",
@@ -297,15 +297,15 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "percentage-calculator",
     "name": "Percentage Calculator",
     "category": "calculators",
     "shortDescription": "Three everyday percentage calculations with instant results.",
-    "seoTitle": "Percentage Calculator - Percent Of, Increase & Change",
-    "seoDescription": "Calculate X% of Y, what percent X is of Y, and percentage increase or decrease. Clear steps and copyable results, free in your browser.",
+    "seoTitle": "Percentage Calculator - Percent & Percent Change",
+    "seoDescription": "Find X% of a number, what percent one number is of another, and percentage increase or decrease, with clear steps. Free and works offline.",
     "keywords": [
       "percentage calculator",
       "percent of a number",
@@ -347,7 +347,7 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "password-generator",
@@ -355,7 +355,7 @@
     "category": "developer",
     "shortDescription": "Create strong random passwords with a secure browser API.",
     "seoTitle": "Strong Password Generator - Random & Secure",
-    "seoDescription": "Generate strong random passwords with custom length and character sets. Uses crypto.getRandomValues and never sends passwords over the network.",
+    "seoDescription": "Generate strong random passwords with the length and characters you choose. Created in your browser with a secure API and never sent anywhere.",
     "keywords": [
       "password generator",
       "strong password",
@@ -397,7 +397,7 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "case-converter",
@@ -405,7 +405,7 @@
     "category": "text",
     "shortDescription": "Switch text between UPPER, lower, Title, sentence, camel and snake case.",
     "seoTitle": "Case Converter - UPPERCASE, lowercase, Title Case",
-    "seoDescription": "Convert text to uppercase, lowercase, title case, sentence case, camelCase, snake_case or kebab-case instantly. Copy the result with one click.",
+    "seoDescription": "Change text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case or kebab-case. Paste, convert and copy in one click.",
     "keywords": [
       "case converter",
       "uppercase converter",
@@ -447,7 +447,7 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "merge-pdf",
@@ -455,7 +455,7 @@
     "category": "pdf",
     "shortDescription": "Combine several PDF files into one document, in the order you choose.",
     "seoTitle": "Merge PDF - Combine PDF Files Free & Private",
-    "seoDescription": "Join multiple PDF files into one document in your browser. Reorder pages, no watermarks, no uploads and no signup required.",
+    "seoDescription": "Combine several PDF files into one document in the order you choose. No uploads, no watermark and no signup. Your files stay on your device.",
     "keywords": [
       "merge pdf",
       "combine pdf",
@@ -497,7 +497,7 @@
     ],
     "isPopular": true,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "split-pdf",
@@ -505,7 +505,7 @@
     "category": "pdf",
     "shortDescription": "Extract page ranges or split every page into its own PDF.",
     "seoTitle": "Split PDF - Extract Pages & Ranges Online Free",
-    "seoDescription": "Split a PDF into separate files by page range or extract every page. Download individually or as a ZIP. Private, browser-based and free.",
+    "seoDescription": "Split a PDF by page range or extract every page into its own file. Download files one by one or as a ZIP. Free, private and no uploads.",
     "keywords": [
       "split pdf",
       "extract pdf pages",
@@ -547,7 +547,7 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "image-to-pdf",
@@ -555,7 +555,7 @@
     "category": "pdf",
     "shortDescription": "Turn JPG and PNG photos into a tidy multi-page PDF.",
     "seoTitle": "Image to PDF Converter - JPG & PNG to PDF Free",
-    "seoDescription": "Convert JPG and PNG images into a single PDF. Choose page size, orientation and margins, reorder images and download instantly. No uploads.",
+    "seoDescription": "Turn JPG and PNG images into one PDF. Choose page size, orientation and margins, reorder photos and download. No uploads and no signup.",
     "keywords": [
       "image to pdf",
       "jpg to pdf",
@@ -597,15 +597,15 @@
     ],
     "isPopular": false,
     "phase": 1,
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "graph-generator",
     "name": "Graph Generator",
     "category": "charts",
     "shortDescription": "Turn labels and numbers into a clean bar, line, area or pie chart.",
-    "seoTitle": "Graph Generator - Make Bar, Line, Area & Pie Charts Free",
-    "seoDescription": "Create a chart from your own data in seconds. Paste rows of labels and values, pick bar, line, area or pie, then download a crisp PNG or SVG. Free and private.",
+    "seoTitle": "Graph Generator - Bar, Line & Pie Chart Maker",
+    "seoDescription": "Turn labels and numbers into a bar, line, area or pie chart in seconds. Paste your data and download a sharp PNG or SVG. Free and private.",
     "keywords": [
       "graph generator",
       "chart maker",
@@ -648,15 +648,15 @@
     ],
     "isPopular": true,
     "phase": 2,
-    "updatedAt": "2026-12-08"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "cv-builder",
     "name": "CV / Resume Builder",
     "category": "text",
     "shortDescription": "Upload your old CV, pick from 200+ templates with or without photo, choose your colour and download a clean PDF.",
-    "seoTitle": "Free CV Builder - 200+ Resume Templates, Photo & PDF Download",
-    "seoDescription": "Free CV builder with 216 templates, photo option and colour themes. Write your CV in the browser, autofill from an old CV and save a print-ready PDF. No signup.",
+    "seoTitle": "Free CV Builder - Resume Templates & PDF Download",
+    "seoDescription": "Build a free CV with 200+ resume templates, a photo option and colour themes. Autofill from an old CV and get a print-ready PDF. No signup.",
     "keywords": [
       "cv builder",
       "resume builder",
@@ -707,15 +707,15 @@
     ],
     "isPopular": true,
     "phase": 2,
-    "updatedAt": "2026-12-22"
+    "updatedAt": "2026-12-24"
   },
   {
     "slug": "ppt-generator",
     "name": "PowerPoint Generator",
     "category": "text",
     "shortDescription": "Turn a plain outline into a themed .pptx deck you can open in PowerPoint.",
-    "seoTitle": "PPT Generator - Make PowerPoint Slides From an Outline",
-    "seoDescription": "Paste an outline and download a themed 16:9 PowerPoint file. Ten colour themes, live slide preview, no signup and no uploads.",
+    "seoTitle": "PPT Generator - Outline to PowerPoint Slides",
+    "seoDescription": "Paste a plain outline and get a themed 16:9 PowerPoint file with editable slides. Ten colour themes, live preview, no signup and no uploads.",
     "keywords": [
       "ppt generator",
       "powerpoint maker",
@@ -757,6 +757,6 @@
     ],
     "isPopular": true,
     "phase": 2,
-    "updatedAt": "2026-12-08"
+    "updatedAt": "2026-12-24"
   }
 ]
