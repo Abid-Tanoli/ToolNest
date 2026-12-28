@@ -280,7 +280,7 @@ if (root) {
     sheet.innerHTML = built.html;
     fitPreview();
     scheduleFitCheck();
-    refreshOpenPreview();
+    refreshPreviews();
   }
 
   function sheetClass(): string {
@@ -393,6 +393,7 @@ if (root) {
     fitNote.title = fits
       ? 'This CV prints on a single A4 page.'
       : 'This CV needs more than one A4 page. Shorten a section or reduce bullets to fit one page.';
+    stripFit.textContent = fitText.textContent;
   }
 
   let fitTimer: number | undefined;
@@ -680,23 +681,34 @@ if (root) {
     queueSave();
   }
 
-  // ---- Template previews (hover card + full dialog) ------------------------
+  // ---- Template previews (side pane + full dialog) and live strip ----------
 
-  const previewPop = el<HTMLElement>('#cv-template-preview', root);
+  const previewPane = el<HTMLElement>('#cv-template-preview', root);
+  const pickerWrap = previewPane.parentElement as HTMLElement;
   const previewName = el<HTMLElement>('#cv-preview-name', root);
   const previewStage = el<HTMLElement>('#cv-preview-stage', root);
   const previewModal = el<HTMLElement>('#cv-preview-modal', root);
   const modalTitle = el<HTMLElement>('#cv-modal-title', root);
   const modalStage = el<HTMLElement>('#cv-modal-stage', root);
   const modalUse = el<HTMLButtonElement>('#cv-modal-use', root);
-  const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const liveStrip = el<HTMLElement>('#cv-live-strip', root);
+  const stripStage = el<HTMLElement>('#cv-strip-stage', root);
+  const stripName = el<HTMLElement>('#cv-strip-name', root);
+  const stripFit = el<HTMLElement>('#cv-strip-fit', root);
+  const stripOpen = el<HTMLButtonElement>('#cv-strip-open', root);
+  const stripPrint = el<HTMLButtonElement>('#cv-strip-print', root);
   let hoveredTemplate: CvTemplate | null = null;
   let modalTemplateId = '';
 
   // Render the user's own CV in the given template inside a stage box, scaled
   // to fit. The stage gets an exact pixel size so layout never jumps.
-  function fillPreviewStage(stage: HTMLElement, item: CvTemplate, width: number, maxHeight: number): void {
-    const accent = item.accent.toLowerCase();
+  function fillPreviewStage(
+    stage: HTMLElement,
+    item: CvTemplate,
+    width: number,
+    maxHeight: number,
+    accent = item.accent.toLowerCase(),
+  ): void {
     const built = buildSheet(data(), item, item.photo ? photoUrl : '', 0);
     const previewSheet = document.createElement('div');
     previewSheet.className = built.className;
@@ -711,64 +723,68 @@ if (root) {
     stage.style.height = `${Math.round(fullHeight * scale)}px`;
   }
 
-  function positionPreviewPop(button: HTMLButtonElement): void {
-    const rect = button.getBoundingClientRect();
-    const popWidth = previewPop.offsetWidth || 300;
-    const popHeight = previewPop.offsetHeight || 460;
-    let left = rect.right + 10;
-    if (left + popWidth > window.innerWidth - 8) left = rect.left - popWidth - 10;
-    if (left < 8) left = 8;
-    let top = rect.top;
-    if (top + popHeight > window.innerHeight - 8) top = window.innerHeight - popHeight - 8;
-    if (top < 8) top = 8;
-    previewPop.style.left = `${Math.round(left)}px`;
-    previewPop.style.top = `${Math.round(top)}px`;
-  }
-
-  function showHoverPreview(button: HTMLButtonElement): void {
-    if (!hoverCapable.matches || !previewModal.hidden) return;
-    const item = cvTemplates.find((t) => t.id === button.dataset.template);
-    if (!item) return;
-    hoveredTemplate = item;
+  // The hovered template shows in the side pane; with nothing hovered, the
+  // pane shows the template that is currently in use.
+  function renderPanePreview(): void {
+    if (previewPane.offsetParent === null) return;
+    const item = hoveredTemplate ?? template;
+    const accent = hoveredTemplate ? hoveredTemplate.accent.toLowerCase() : activeAccent();
     previewName.textContent = item.name;
-    previewPop.hidden = false;
-    const maxHeight = Math.min(window.innerHeight - 150, 640);
-    fillPreviewStage(previewStage, item, 284, maxHeight);
-    positionPreviewPop(button);
+    const width = Math.max(120, previewPane.clientWidth - 16);
+    fillPreviewStage(previewStage, item, width, 420, accent);
   }
 
-  function hideHoverPreview(): void {
-    hoveredTemplate = null;
-    previewPop.hidden = true;
+  function updateLiveStripContent(): void {
+    if (liveStrip.hidden) return;
+    stripName.textContent = template.name;
+    stripFit.textContent = fitText?.textContent || 'Live preview';
+    fillPreviewStage(stripStage, template, 52, 74, activeAccent());
   }
 
-  function refreshOpenPreview(): void {
-    if (hoveredTemplate) {
-      const button = templateList.querySelector<HTMLButtonElement>(
-        `[data-template="${hoveredTemplate.id}"]`,
-      );
-      if (button) showHoverPreview(button);
-    }
+  function updateLiveStripVisibility(): void {
+    const rootRect = (root as HTMLElement).getBoundingClientRect();
+    const show =
+      pickerWrap.getBoundingClientRect().bottom < 8 &&
+      rootRect.bottom > 280 &&
+      rootRect.top < window.innerHeight &&
+      previewModal.hidden;
+    const wasHidden = liveStrip.hidden;
+    liveStrip.hidden = !show;
+    if (!show) return;
+    const viewportW = document.documentElement.clientWidth;
+    const width = Math.min(rootRect.width, viewportW - 16);
+    const left = Math.max(8, Math.min(rootRect.left, viewportW - width - 8));
+    liveStrip.style.left = `${Math.round(left)}px`;
+    liveStrip.style.width = `${Math.round(width)}px`;
+    // Only rebuild the mini sheet when the strip first appears. Scrolling then
+    // just repositions it, which keeps scrolling smooth.
+    if (wasHidden) updateLiveStripContent();
+  }
+
+  function refreshPreviews(): void {
+    renderPanePreview();
     if (!previewModal.hidden && modalTemplateId) {
       const item = cvTemplates.find((t) => t.id === modalTemplateId);
-      if (!item) return;
-      modalStage.style.width = '100%';
-      modalStage.style.height = '';
-      const availWidth = Math.max(200, modalStage.clientWidth || 460);
-      const availHeight = Math.max(240, Math.min(window.innerHeight * 0.72, 820));
-      fillPreviewStage(modalStage, item, availWidth, availHeight);
+      if (item) {
+        modalStage.style.width = '100%';
+        modalStage.style.height = '';
+        const availWidth = Math.max(200, modalStage.clientWidth || 460);
+        const availHeight = Math.max(240, Math.min(window.innerHeight * 0.72, 820));
+        fillPreviewStage(modalStage, item, availWidth, availHeight);
+      }
     }
+    updateLiveStripContent();
   }
 
   function openPreviewModal(id: string): void {
     const item = cvTemplates.find((t) => t.id === id);
     if (!item) return;
-    hideHoverPreview();
     modalTemplateId = id;
     modalTitle.textContent = item.name;
     previewModal.hidden = false;
     document.documentElement.style.overflow = 'hidden';
-    refreshOpenPreview();
+    liveStrip.hidden = true;
+    refreshPreviews();
     modalUse.focus();
   }
 
@@ -778,6 +794,7 @@ if (root) {
     modalTemplateId = '';
     document.documentElement.style.overflow = '';
     modalStage.replaceChildren();
+    updateLiveStripVisibility();
   }
 
   modalUse.addEventListener('click', () => {
@@ -794,9 +811,15 @@ if (root) {
     if (event.key === 'Escape') closePreviewModal();
   });
 
-  window.addEventListener('resize', refreshOpenPreview);
-  templateList.addEventListener('scroll', hideHoverPreview, { passive: true });
-  window.addEventListener('scroll', hideHoverPreview, { passive: true });
+  stripOpen.addEventListener('click', () => openPreviewModal(template.id));
+  stripPrint.addEventListener('click', () => window.print());
+
+  window.addEventListener('scroll', updateLiveStripVisibility, { passive: true });
+  window.addEventListener('resize', () => {
+    refreshPreviews();
+    updateLiveStripVisibility();
+  });
+  templateList.addEventListener('scroll', renderPanePreview, { passive: true });
 
   function renderAccentSwatches(): void {
     accentSwatches.innerHTML = cvPalettes
@@ -907,15 +930,18 @@ if (root) {
   templateList.addEventListener('pointerover', (event) => {
     if (event.pointerType !== 'mouse') return;
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-    if (!button || button.dataset.template === hoveredTemplate?.id) return;
-    showHoverPreview(button);
+    const id = button?.dataset.template;
+    if (!id || id === (hoveredTemplate?.id ?? template.id)) return;
+    const item = cvTemplates.find((t) => t.id === id);
+    if (!item) return;
+    hoveredTemplate = item;
+    renderPanePreview();
   });
 
-  templateList.addEventListener('pointerleave', hideHoverPreview);
-  document.addEventListener('pointerdown', (event) => {
-    if (previewPop.hidden) return;
-    if (templateList.contains(event.target as Node)) return;
-    hideHoverPreview();
+  templateList.addEventListener('pointerleave', () => {
+    if (!hoveredTemplate) return;
+    hoveredTemplate = null;
+    renderPanePreview();
   });
 
   root.querySelectorAll<HTMLButtonElement>('[data-photo-filter]').forEach((button) => {
@@ -1127,6 +1153,7 @@ if (root) {
   renderEditors();
   render();
   updateFitCheck();
+  updateLiveStripVisibility();
   savedNote.textContent = 'Draft saved in this browser';
 
   window.addEventListener('resize', fitPreview);
