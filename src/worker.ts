@@ -3,8 +3,11 @@
 // Every other request goes to the static files in ./dist.
 import { SITE } from './data/site';
 
-// Old free Cloudflare address. It stays active while "workers_dev" is true.
-const LEGACY_HOST: string = 'toolnestfree.visionaryabidi.workers.dev';
+// Old workers.dev addresses that should 301 to the current one.
+const LEGACY_HOSTS: string[] = [
+  'toolnestfree.visionaryabidi.workers.dev',
+  'toolnestfree.toolnestfree.workers.dev',
+];
 const WWW_HOST: string = `www.${SITE.domain}`;
 
 interface Env {
@@ -15,7 +18,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.hostname === LEGACY_HOST && LEGACY_HOST !== SITE.domain) {
+    if (LEGACY_HOSTS.includes(url.hostname) && url.hostname !== SITE.domain) {
       return Response.redirect(new URL(url.pathname + url.search, SITE.url).href, 301);
     }
 
