@@ -150,15 +150,15 @@ if (root) {
       .join('<i aria-hidden="true">•</i>');
   }
 
-  function sectionTitle(label: string): string {
-    return `<h2 class="cv-h cv-h-${template.heading}">${escapeHtml(label)}</h2>`;
+  function sectionTitle(tpl: CvTemplate, label: string): string {
+    return `<h2 class="cv-h cv-h-${tpl.heading}">${escapeHtml(label)}</h2>`;
   }
 
   function paragraph(text: string): string {
     return text ? `<p class="cv-p">${escapeHtml(text).replace(/\n/g, '<br>')}</p>` : '';
   }
 
-  function experienceBlock(): string {
+  function experienceBlock(tpl: CvTemplate): string {
     const rows = experience
       .filter((item) => item.role || item.company)
       .map((item) => {
@@ -180,10 +180,10 @@ if (root) {
         </div>`;
       })
       .join('');
-    return rows ? `${sectionTitle('Experience')}${rows}` : '';
+    return rows ? `${sectionTitle(tpl, 'Experience')}${rows}` : '';
   }
 
-  function educationBlock(): string {
+  function educationBlock(tpl: CvTemplate): string {
     const rows = education
       .filter((item) => item.degree || item.school)
       .map(
@@ -198,28 +198,28 @@ if (root) {
         </div>`,
       )
       .join('');
-    return rows ? `${sectionTitle('Education')}${rows}` : '';
+    return rows ? `${sectionTitle(tpl, 'Education')}${rows}` : '';
   }
 
-  function skillsBlock(): string {
-    const skills = data()
-      .skills.split(',')
+  function skillsBlock(cv: CvData, tpl: CvTemplate): string {
+    const skills = cv.skills
+      .split(',')
       .map((skill) => skill.trim())
       .filter(Boolean);
     if (!skills.length) return '';
     const chips = skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('');
-    return `${sectionTitle('Skills')}<ul class="cv-skills">${chips}</ul>`;
+    return `${sectionTitle(tpl, 'Skills')}<ul class="cv-skills">${chips}</ul>`;
   }
 
-  function contactBlock(cv: CvData): string {
+  function contactBlock(cv: CvData, tpl: CvTemplate): string {
     const rows = [cv.email, cv.phone, cv.location, cv.website].filter(Boolean);
     if (!rows.length) return '';
-    return `<div class="cv-contact-block">${sectionTitle('Contact')}<ul class="cv-contact">${rows
+    return `<div class="cv-contact-block">${sectionTitle(tpl, 'Contact')}<ul class="cv-contact">${rows
       .map((row) => `<li>${escapeHtml(row)}</li>`)
       .join('')}</ul></div>`;
   }
 
-  function renderHeader(cv: CvData, photoHtml: string, withContact: boolean): string {
+  function renderHeader(cv: CvData, tpl: CvTemplate, photoHtml: string, withContact: boolean): string {
     const contact =
       withContact && (cv.email || cv.phone || cv.location || cv.website)
         ? `<p class="cv-contact-inline">${contactLine(cv)}</p>`
@@ -227,10 +227,10 @@ if (root) {
     const title = `<h1>${escapeHtml(cv.name || 'Your Name')}</h1>${
       cv.headline ? `<p class="cv-headline">${escapeHtml(cv.headline)}</p>` : ''
     }`;
-    if (template.layout === 'band') {
+    if (tpl.layout === 'band') {
       return `<header class="cv-header cv-band"><div class="cv-band-row"><div>${title}${contact}</div>${photoHtml}</div></header>`;
     }
-    if (template.layout === 'centered') {
+    if (tpl.layout === 'centered') {
       return `<header class="cv-header cv-center">${photoHtml}${title}${contact}</header>`;
     }
     if (photoHtml) {
@@ -239,32 +239,48 @@ if (root) {
     return `<header class="cv-header">${title}${contact}</header>`;
   }
 
-  function render(): void {
-    const cv = data();
-    const photoHtml = template.photo && photoUrl ? `<img class="cv-photo" src="${photoUrl}" alt="">` : '';
-    const summary = cv.summary ? `${sectionTitle('Profile')}${paragraph(cv.summary)}` : '';
-    const main = summary + experienceBlock() + educationBlock();
+  // Build the CV markup for any template, so the live sheet and the template
+  // previews use exactly the same renderer.
+  function buildSheet(
+    cv: CvData,
+    tpl: CvTemplate,
+    photoSrc: string,
+    fitLevel = 0,
+  ): { html: string; className: string } {
+    const photoHtml = tpl.photo && photoSrc ? `<img class="cv-photo" src="${photoSrc}" alt="">` : '';
+    const summary = cv.summary ? `${sectionTitle(tpl, 'Profile')}${paragraph(cv.summary)}` : '';
+    const main = summary + experienceBlock(tpl) + educationBlock(tpl);
+    const skills = skillsBlock(cv, tpl);
 
     let body: string;
-    if (template.layout === 'sidebar') {
-      const header = renderHeader(cv, '', false);
-      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv)}${skillsBlock()}</aside>`;
+    if (tpl.layout === 'sidebar') {
+      const header = renderHeader(cv, tpl, '', false);
+      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv, tpl)}${skills}</aside>`;
       body = `<div class="cv-columns cv-sidebar-cols">${aside}<div class="cv-main">${header}${main}</div></div>`;
-    } else if (template.layout === 'side-left' || template.layout === 'side-right') {
-      const header = renderHeader(cv, '', true);
-      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv)}${skillsBlock()}</aside>`;
+    } else if (tpl.layout === 'side-left' || tpl.layout === 'side-right') {
+      const header = renderHeader(cv, tpl, '', true);
+      const aside = `<aside class="cv-aside">${photoHtml}${contactBlock(cv, tpl)}${skills}</aside>`;
       body = `${header}<div class="cv-columns">${aside}<div class="cv-main">${main}</div></div>`;
     } else {
-      const header = renderHeader(cv, photoHtml, true);
-      body = `${header}<div class="cv-main">${main}${skillsBlock()}</div>`;
+      const header = renderHeader(cv, tpl, photoHtml, true);
+      body = `${header}<div class="cv-main">${main}${skills}</div>`;
     }
+    return {
+      html: body,
+      className: `cv-sheet cv-layout-${tpl.layout} cv-font-${tpl.font}${fitLevel ? ` cv-tight-${fitLevel}` : ''}`,
+    };
+  }
 
-    document.documentElement.style.setProperty('--cv-accent', activeAccent());
-    sheet.style.setProperty('--cv-accent', activeAccent());
-    sheet.className = sheetClass();
-    sheet.innerHTML = body;
+  function render(): void {
+    const accent = activeAccent();
+    document.documentElement.style.setProperty('--cv-accent', accent);
+    sheet.style.setProperty('--cv-accent', accent);
+    const built = buildSheet(data(), template, photoUrl, fitMode);
+    sheet.className = built.className;
+    sheet.innerHTML = built.html;
     fitPreview();
     scheduleFitCheck();
+    refreshOpenPreview();
   }
 
   function sheetClass(): string {
@@ -578,19 +594,31 @@ if (root) {
     return `<span class="cv-mini cv-mini-${item.layout} cm-${item.font} cm-h-${item.heading}" style="--a:${item.accent}" aria-hidden="true">${body}</span>`;
   }
 
+  const EYE_ICON =
+    '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" class="size-3.5" aria-hidden="true"><path d="M1.8 10s3-5.2 8.2-5.2S18.2 10 18.2 10s-3 5.2-8.2 5.2S1.8 10 1.8 10Z" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.4"/></svg>';
+
   function templateCardHtml(item: CvTemplate): string {
     const pressed = item.id === template.id;
-    return `<button
-      type="button"
-      data-template="${item.id}"
-      aria-pressed="${pressed}"
-      title="${escapeHtml(item.description)}"
-      class="cv-template-btn group rounded-xl p-1.5 text-left ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-500 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40"
-    >
-      <span class="cv-thumb">${templateThumbHtml(item)}</span>
-      <span class="mt-1.5 block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.name)}</span>
-      <span class="block text-[10px] text-slate-500 dark:text-slate-400">${item.photo ? 'Photo' : 'No photo'} · ${cvCategoryLabels[item.category]}</span>
-    </button>`;
+    return `<div class="cv-tpl relative">
+      <button
+        type="button"
+        data-template="${item.id}"
+        aria-pressed="${pressed}"
+        title="${escapeHtml(item.description)}"
+        class="cv-template-btn group w-full rounded-xl p-1.5 text-left ring-1 ring-slate-200 transition hover:ring-brand-300 aria-pressed:bg-brand-50 aria-pressed:ring-2 aria-pressed:ring-brand-500 dark:ring-slate-700 dark:aria-pressed:bg-brand-900/40"
+      >
+        <span class="cv-thumb">${templateThumbHtml(item)}</span>
+        <span class="mt-1.5 block truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.name)}</span>
+        <span class="block text-[10px] text-slate-500 dark:text-slate-400">${item.photo ? 'Photo' : 'No photo'} · ${cvCategoryLabels[item.category]}</span>
+      </button>
+      <button
+        type="button"
+        data-preview-template="${item.id}"
+        class="cv-tpl-preview"
+        aria-label="Preview ${escapeHtml(item.name)} with your details"
+        title="Preview this template"
+      >${EYE_ICON}</button>
+    </div>`;
   }
 
   function filteredTemplates(): CvTemplate[] {
@@ -651,6 +679,124 @@ if (root) {
     render();
     queueSave();
   }
+
+  // ---- Template previews (hover card + full dialog) ------------------------
+
+  const previewPop = el<HTMLElement>('#cv-template-preview', root);
+  const previewName = el<HTMLElement>('#cv-preview-name', root);
+  const previewStage = el<HTMLElement>('#cv-preview-stage', root);
+  const previewModal = el<HTMLElement>('#cv-preview-modal', root);
+  const modalTitle = el<HTMLElement>('#cv-modal-title', root);
+  const modalStage = el<HTMLElement>('#cv-modal-stage', root);
+  const modalUse = el<HTMLButtonElement>('#cv-modal-use', root);
+  const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let hoveredTemplate: CvTemplate | null = null;
+  let modalTemplateId = '';
+
+  // Render the user's own CV in the given template inside a stage box, scaled
+  // to fit. The stage gets an exact pixel size so layout never jumps.
+  function fillPreviewStage(stage: HTMLElement, item: CvTemplate, width: number, maxHeight: number): void {
+    const accent = item.accent.toLowerCase();
+    const built = buildSheet(data(), item, item.photo ? photoUrl : '', 0);
+    const previewSheet = document.createElement('div');
+    previewSheet.className = built.className;
+    previewSheet.innerHTML = built.html;
+    previewSheet.style.setProperty('--cv-accent', accent);
+    previewSheet.setAttribute('aria-hidden', 'true');
+    stage.replaceChildren(previewSheet);
+    const fullHeight = Math.max(1123, previewSheet.scrollHeight);
+    const scale = Math.min(width / 794, maxHeight / fullHeight, 1);
+    previewSheet.style.transform = `scale(${scale})`;
+    stage.style.width = `${Math.round(794 * scale)}px`;
+    stage.style.height = `${Math.round(fullHeight * scale)}px`;
+  }
+
+  function positionPreviewPop(button: HTMLButtonElement): void {
+    const rect = button.getBoundingClientRect();
+    const popWidth = previewPop.offsetWidth || 300;
+    const popHeight = previewPop.offsetHeight || 460;
+    let left = rect.right + 10;
+    if (left + popWidth > window.innerWidth - 8) left = rect.left - popWidth - 10;
+    if (left < 8) left = 8;
+    let top = rect.top;
+    if (top + popHeight > window.innerHeight - 8) top = window.innerHeight - popHeight - 8;
+    if (top < 8) top = 8;
+    previewPop.style.left = `${Math.round(left)}px`;
+    previewPop.style.top = `${Math.round(top)}px`;
+  }
+
+  function showHoverPreview(button: HTMLButtonElement): void {
+    if (!hoverCapable.matches || !previewModal.hidden) return;
+    const item = cvTemplates.find((t) => t.id === button.dataset.template);
+    if (!item) return;
+    hoveredTemplate = item;
+    previewName.textContent = item.name;
+    previewPop.hidden = false;
+    const maxHeight = Math.min(window.innerHeight - 150, 640);
+    fillPreviewStage(previewStage, item, 284, maxHeight);
+    positionPreviewPop(button);
+  }
+
+  function hideHoverPreview(): void {
+    hoveredTemplate = null;
+    previewPop.hidden = true;
+  }
+
+  function refreshOpenPreview(): void {
+    if (hoveredTemplate) {
+      const button = templateList.querySelector<HTMLButtonElement>(
+        `[data-template="${hoveredTemplate.id}"]`,
+      );
+      if (button) showHoverPreview(button);
+    }
+    if (!previewModal.hidden && modalTemplateId) {
+      const item = cvTemplates.find((t) => t.id === modalTemplateId);
+      if (!item) return;
+      modalStage.style.width = '100%';
+      modalStage.style.height = '';
+      const availWidth = Math.max(200, modalStage.clientWidth || 460);
+      const availHeight = Math.max(240, Math.min(window.innerHeight * 0.72, 820));
+      fillPreviewStage(modalStage, item, availWidth, availHeight);
+    }
+  }
+
+  function openPreviewModal(id: string): void {
+    const item = cvTemplates.find((t) => t.id === id);
+    if (!item) return;
+    hideHoverPreview();
+    modalTemplateId = id;
+    modalTitle.textContent = item.name;
+    previewModal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    refreshOpenPreview();
+    modalUse.focus();
+  }
+
+  function closePreviewModal(): void {
+    if (previewModal.hidden) return;
+    previewModal.hidden = true;
+    modalTemplateId = '';
+    document.documentElement.style.overflow = '';
+    modalStage.replaceChildren();
+  }
+
+  modalUse.addEventListener('click', () => {
+    const id = modalTemplateId;
+    closePreviewModal();
+    if (id) selectTemplate(id);
+  });
+
+  previewModal.querySelectorAll<HTMLElement>('[data-preview-close]').forEach((node) => {
+    node.addEventListener('click', closePreviewModal);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closePreviewModal();
+  });
+
+  window.addEventListener('resize', refreshOpenPreview);
+  templateList.addEventListener('scroll', hideHoverPreview, { passive: true });
+  window.addEventListener('scroll', hideHoverPreview, { passive: true });
 
   function renderAccentSwatches(): void {
     accentSwatches.innerHTML = cvPalettes
@@ -747,8 +893,29 @@ if (root) {
   });
 
   templateList.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
+    const target = event.target as HTMLElement;
+    const previewButton = target.closest<HTMLButtonElement>('[data-preview-template]');
+    if (previewButton?.dataset.previewTemplate) {
+      event.preventDefault();
+      openPreviewModal(previewButton.dataset.previewTemplate);
+      return;
+    }
+    const button = target.closest<HTMLButtonElement>('[data-template]');
     if (button?.dataset.template) selectTemplate(button.dataset.template);
+  });
+
+  templateList.addEventListener('pointerover', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
+    if (!button || button.dataset.template === hoveredTemplate?.id) return;
+    showHoverPreview(button);
+  });
+
+  templateList.addEventListener('pointerleave', hideHoverPreview);
+  document.addEventListener('pointerdown', (event) => {
+    if (previewPop.hidden) return;
+    if (templateList.contains(event.target as Node)) return;
+    hideHoverPreview();
   });
 
   root.querySelectorAll<HTMLButtonElement>('[data-photo-filter]').forEach((button) => {
