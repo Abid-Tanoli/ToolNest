@@ -738,7 +738,9 @@ if (root) {
     if (liveStrip.hidden) return;
     stripName.textContent = template.name;
     stripFit.textContent = fitText?.textContent || 'Live preview';
-    fillPreviewStage(stripStage, template, 52, 74, activeAccent());
+    // A smaller thumbnail leaves more room for the template name on phones.
+    const thumbW = window.innerWidth <= 420 ? 42 : 52;
+    fillPreviewStage(stripStage, template, thumbW, Math.round(thumbW * 1.42), activeAccent());
   }
 
   function updateLiveStripVisibility(): void {

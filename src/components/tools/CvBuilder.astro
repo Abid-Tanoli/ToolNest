@@ -255,7 +255,7 @@ import { cvTemplates } from '../../data/cv-templates';
     <div id="cv-strip-stage" class="cv-preview-stage cv-strip-stage"></div>
     <div class="min-w-0 flex-1">
       <p id="cv-strip-name" class="cv-live-title"></p>
-      <p class="cv-preview-sub"><span id="cv-strip-fit">Live preview</span> · updates as you type</p>
+      <p class="cv-preview-sub"><span id="cv-strip-fit">Live preview</span><span class="cv-strip-more"> · updates as you type</span></p>
     </div>
     <div class="flex shrink-0 items-center gap-1.5">
       <span class="hidden sm:block">
@@ -439,6 +439,16 @@ import { cvTemplates } from '../../data/cv-templates';
   }
   .dark .cv-live-title {
     color: #f1f5f9;
+  }
+  /* On small phones keep the strip to one tidy line of text. */
+  @media (max-width: 420px) {
+    .cv-live-strip {
+      gap: 8px;
+      padding: 8px;
+    }
+    .cv-strip-more {
+      display: none;
+    }
   }
   .cv-preview-stage > .cv-sheet,
   .cv-modal-stage > .cv-sheet {
