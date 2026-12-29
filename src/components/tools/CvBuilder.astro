@@ -1278,6 +1278,13 @@ import { cvTemplates } from '../../data/cv-templates';
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    /* Pill headings are inline-block for the rounded chip look, and breaks
+       cannot be avoided after an inline box. Make them block-level in print so
+       the heading stays with the content that follows it. */
+    #cv-sheet .cv-h-pill {
+      display: block;
+      width: fit-content;
+    }
     /* Keep headings, roles, bullets and skill chips whole across pages. */
     #cv-sheet .cv-h {
       break-after: avoid;
